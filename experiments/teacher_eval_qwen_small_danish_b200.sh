@@ -26,7 +26,7 @@ trap cleanup EXIT
   --max-num-seqs 256 \
   --enable-prefix-caching \
   --enable-expert-parallel \
-  --tensor-parallel-size 8 \
+  --tensor-parallel-size 2 \
   --kv-cache-dtype fp8 \
   --attention-config.indexer_kv_dtype fp8 \
   --enable-auto-tool-choice \
