@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 from tqdm import tqdm
 
 from src.config import OUT_DIR, ROOT, SLANTS_TRAIN
-from src.teacher import CONTEXT_MODEL, MODEL_EXTRA_ARGS
+from src.teacher import CONTEXT_MODEL, MODEL_EXTRA_ARGS, teacher_retry
 
 load_dotenv(ROOT / ".env", override=True)
 
@@ -83,8 +83,12 @@ def query_model(
         response_format=response_format,
         **model_kwargs,
     )
-    return response.choices[0].message.parsed, response.usage
+    parsed = response.choices[0].message.parsed
+    if parsed is None:
+        raise ValueError("Model returned empty parsed response")
+    return parsed, response.usage
 
+@teacher_retry
 def analyze_video(video_data: dict, client: OpenAI, model: str = CONTEXT_MODEL):
     user_prompt = f"""
     Channel: {video_data['channel']}

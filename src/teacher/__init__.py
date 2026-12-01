@@ -1,5 +1,9 @@
 from typing import Literal
 from dotenv import load_dotenv
+import httpx
+from openai import OpenAIError
+from pydantic import ValidationError
+from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_exponential
 
 from src.config import ROOT
 
@@ -18,6 +22,7 @@ MODEL_EXTRA_ARGS: dict[str, dict] = {
         "temperature": 0.7,
         "top_p": 0.80,
         "presence_penalty": 1.5,
+        "max_tokens": 2048,
         "extra_body": {
             "top_k": 20,
             "min_p": 0.0,
@@ -30,6 +35,13 @@ MODEL_EXTRA_ARGS: dict[str, dict] = {
     "Qwen/Qwen3-8B": {},
     "gpt-4o-mini": {},
 }
+
+teacher_retry = retry(
+    stop=stop_after_attempt(5),
+    wait=wait_exponential(multiplier=1, min=1, max=10),
+    retry=retry_if_exception_type((httpx.HTTPError, OpenAIError, ValidationError, ValueError)),
+    reraise=True,
+)
 
 def get_model_name(name: str) -> str:
     return name.split("/")[-1].lower()

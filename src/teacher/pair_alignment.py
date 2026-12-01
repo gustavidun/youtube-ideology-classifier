@@ -4,18 +4,17 @@ import random
 from concurrent.futures import ThreadPoolExecutor
 import httpx
 import polars as pl
-from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_exponential
 from tqdm import tqdm
 from pathlib import Path
 from functools import partial
 
 from typing import Literal
 from pydantic import BaseModel, Field
-from openai import OpenAI, OpenAIError
+from openai import OpenAI
 
 from src.config import OUT_DIR, ROOT
 from src.teacher.context import VideoAnalysis, create_context_client
-from src.teacher import DECISION_MODEL, MODEL_EXTRA_ARGS
+from src.teacher import DECISION_MODEL, MODEL_EXTRA_ARGS, teacher_retry
 
 LOCAL_SERVER = True
 NUM_WORKERS_DECISION = 10 if LOCAL_SERVER else 40
@@ -164,6 +163,8 @@ def _chat_api_inference(state: str, questions: dict, client: OpenAI, model: str 
         **model_kwargs,
     )
     parsed = resp.choices[0].message.parsed
+    if parsed is None:
+        raise ValueError("Model returned empty parsed response")
     usage = {
         "prompt_tokens": resp.usage.prompt_tokens,
         "completion_tokens": resp.usage.completion_tokens,
@@ -262,12 +263,7 @@ def create_decision_client(model: str = DECISION_MODEL, num_workers: int | None 
             )
     return create_context_client(num_workers=num_workers)
 
-@retry(
-    stop=stop_after_attempt(5),
-    wait=wait_exponential(multiplier=1, min=1, max=10),
-    retry=retry_if_exception_type((httpx.HTTPError, OpenAIError)),
-    reraise=True,
-)
+@teacher_retry
 def score_pair(pair: tuple, client, questions = Q_ALIGNMENT, model: str = DECISION_MODEL):
     (video_a, analysis_a), (video_b, analysis_b) = pair
 
