@@ -10,9 +10,12 @@ CONFIG ?= configs/small_ranked.yaml
 VIDEOS_PATH ?= data/slants_train.csv
 CONTEXT_PATH ?= context.parquet
 OUT_PATH ?= pair_similarity.parquet
-DECISION_MODEL ?= autotrust/JEV-27B
-CONTEXT_MODEL ?= meta-llama/Llama-3.3-70B-Instruct
-LOCAL ?= false
+MODEL ?= Qwen/Qwen3.8-Flash-Next
+DECISION_MODEL ?= $(MODEL)
+CONTEXT_MODEL ?= $(MODEL)
+TEST_ID ?= american
+HUMAN_METADATA ?= data/human_labels/vid_metadata.parquet
+LOCAL ?= true
 OVERWRITE ?= false
 .PHONY: help install venv teacher-context teacher-pairs eval-teacher benchmark wrangle train serve-qwen8b serve-jev27b serve-qwen-flash clean all
 
@@ -33,6 +36,7 @@ help:
 	@echo "   make teacher-pairs     Run pairwise scoring (mode=pairs)"
 	@echo "                          Options: CONTEXT_PATH=... OUT_PATH=... DECISION_MODEL=... LOCAL=true/false OVERWRITE=true/false"
 	@echo "   make eval-teacher      Run teacher evaluation across all conditions on human test set"
+	@echo "                          Options: CONTEXT_MODEL=... DECISION_MODEL=... TEST_ID=... HUMAN_METADATA=... LOCAL=true/false"
 	@echo ""
 	@echo " Benchmarking & Visualization:"
 	@echo "   make benchmark         Evaluate teacher models against human labels and update plots"
@@ -80,7 +84,12 @@ teacher-pairs:
 		$(if $(filter true,$(OVERWRITE)),--overwrite,--no-overwrite)
 
 eval-teacher:
-	$(PYTHON) -m src.eval.teacher
+	$(PYTHON) -m src.eval.teacher \
+		--context_model $(CONTEXT_MODEL) \
+		--decision_model $(DECISION_MODEL) \
+		--test_id $(TEST_ID) \
+		--human_metadata $(HUMAN_METADATA) \
+		$(if $(filter true,$(LOCAL)),--local,--no-local)
 
 # ------------------------------------------------------------------------------
 # Evaluation Benchmark & Leaderboard
