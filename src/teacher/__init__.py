@@ -1,7 +1,9 @@
+import re
 from typing import Literal
 from dotenv import load_dotenv
 import httpx
-from openai import OpenAIError
+from openai import OpenAI, OpenAIError
+from openai.lib._parsing._completions import type_to_response_format_param
 from pydantic import ValidationError
 from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_exponential
 
@@ -22,7 +24,7 @@ MODEL_EXTRA_ARGS: dict[str, dict] = {
         "temperature": 0.7,
         "top_p": 0.80,
         "presence_penalty": 1.5,
-        "max_tokens": 2048,
+        "max_tokens": 4096,
         "extra_body": {
             "top_k": 20,
             "min_p": 0.0,
@@ -42,6 +44,44 @@ teacher_retry = retry(
     retry=retry_if_exception_type((httpx.HTTPError, OpenAIError, ValidationError, ValueError)),
     reraise=True,
 )
+
+_THINK_BLOCK_RE = re.compile(r"^\s*<think>.*?</think>\s*", re.DOTALL)
+
+
+def _clean_json_content(content: str | None) -> str:
+    if not content:
+        raise ValueError("Model returned empty response content")
+    cleaned = _THINK_BLOCK_RE.sub("", content).strip()
+    if not cleaned.startswith("{") and "</think>" in cleaned:
+        cleaned = cleaned.split("</think>", 1)[1].strip()
+    return cleaned
+
+
+def parse_structured_completion(
+    client: OpenAI,
+    model: str,
+    system_prompt: str,
+    user_prompt: str,
+    response_format,
+    extra_args: dict | None = None,
+):
+    """Run chat completion with strict JSON schema and strip leaked <think> blocks."""
+    model_kwargs = dict(MODEL_EXTRA_ARGS.get(model, {}))
+    if extra_args:
+        model_kwargs.update(extra_args)
+
+    response = client.chat.completions.create(
+        model=model,
+        messages=[
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ],
+        response_format=type_to_response_format_param(response_format),
+        **model_kwargs,
+    )
+    cleaned = _clean_json_content(response.choices[0].message.content)
+    return response_format.model_validate_json(cleaned), response.usage
+
 
 def get_model_name(name: str) -> str:
     return name.split("/")[-1].lower()

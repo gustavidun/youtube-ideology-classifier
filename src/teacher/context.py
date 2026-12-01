@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 from tqdm import tqdm
 
 from src.config import OUT_DIR, ROOT, SLANTS_TRAIN
-from src.teacher import CONTEXT_MODEL, MODEL_EXTRA_ARGS, teacher_retry
+from src.teacher import CONTEXT_MODEL, parse_structured_completion, teacher_retry
 
 load_dotenv(ROOT / ".env", override=True)
 
@@ -69,24 +69,14 @@ def query_model(
         model: str = CONTEXT_MODEL,
         extra_args: dict | None = None,
 ):
-    # Fetch model-specific extra arguments (e.g. chat_template_kwargs) from __init__.py
-    model_kwargs = dict(MODEL_EXTRA_ARGS.get(model, {}))
-    if extra_args:
-        model_kwargs.update(extra_args)
-
-    response = client.beta.chat.completions.parse(
+    return parse_structured_completion(
+        client=client,
         model=model,
-        messages=[
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_prompt},
-        ],
+        system_prompt=system_prompt,
+        user_prompt=user_prompt,
         response_format=response_format,
-        **model_kwargs,
+        extra_args=extra_args,
     )
-    parsed = response.choices[0].message.parsed
-    if parsed is None:
-        raise ValueError("Model returned empty parsed response")
-    return parsed, response.usage
 
 @teacher_retry
 def analyze_video(video_data: dict, client: OpenAI, model: str = CONTEXT_MODEL):
