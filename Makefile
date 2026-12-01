@@ -60,7 +60,7 @@ uv-check:
 	@[ -x "$(UV)" ] || curl -LsSf https://astral.sh/uv/install.sh | sh
 
 venv: uv-check
-	"$(UV)" venv --clear .venv
+	"$(UV)" venv --clear --seed .venv
 	"$(UV)" pip install --python $(PYTHON) -r requirements.txt
 
 install: uv-check

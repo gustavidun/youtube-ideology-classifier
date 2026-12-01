@@ -13,6 +13,8 @@ else
   make install
 fi
 
+.venv/bin/vllm download-kernels
+
 cleanup() {
   if [ -n "$VLLM_PID" ] && kill -0 "$VLLM_PID" 2>/dev/null; then
     echo "Stopping vLLM server (PID $VLLM_PID)..."
@@ -40,8 +42,8 @@ VLLM_PID=$!
 echo "Waiting for vLLM server (PID $VLLM_PID) on http://localhost:8000 (logs: $VLLM_LOG)..."
 until curl -fsS http://localhost:8000/v1/models >/dev/null 2>&1; do
   if ! kill -0 "$VLLM_PID" 2>/dev/null; then
-    echo "vLLM server exited unexpectedly. Last 50 lines of $VLLM_LOG:" >&2
-    tail -n 50 "$VLLM_LOG" >&2 || true
+    echo "vLLM server exited unexpectedly. Last 150 lines of $VLLM_LOG:" >&2
+    tail -n 150 "$VLLM_LOG" >&2 || true
     exit 1
   fi
   sleep 5
