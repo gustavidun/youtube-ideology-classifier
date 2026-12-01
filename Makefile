@@ -57,16 +57,13 @@ help:
 # Environment Setup
 # ------------------------------------------------------------------------------
 uv-check:
-	@if [ ! -x "$(UV)" ] && ! command -v "$(UV)" >/dev/null 2>&1; then \
-		curl -LsSf https://astral.sh/uv/install.sh | sh; \
-	fi
+	@[ -x "$(UV)" ] || curl -LsSf https://astral.sh/uv/install.sh | sh
 
 venv: uv-check
 	"$(UV)" venv --clear .venv
 	"$(UV)" pip install --python $(PYTHON) -r requirements.txt
 
 install: uv-check
-	@if ! "$(PYTHON)" -c "" >/dev/null 2>&1; then "$(UV)" venv --clear .venv; fi
 	"$(UV)" pip install --python $(PYTHON) -r requirements.txt
 
 # ------------------------------------------------------------------------------
