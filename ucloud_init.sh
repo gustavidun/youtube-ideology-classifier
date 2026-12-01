@@ -13,4 +13,4 @@ export PATH="$HOME/.local/bin:$PATH"
 hf auth login --token "$HF_TOKEN"
 
 #download data
-hf download gustavidun/yt_ideology_classifier_data --type dataset --local-dir data
+hf download gustavidun/yt-ideology-classifier-data --type dataset --local-dir data
