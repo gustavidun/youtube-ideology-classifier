@@ -1,6 +1,9 @@
 cd youtube-ideology-classifier
-set -a && source .env && set +a
+git pull
 source .venv/bin/activate
+
+#load .env
+set -a && source .env && set +a
 
 #install hf cli
 curl -LsSf https://hf.co/cli/install.sh | bash -s
