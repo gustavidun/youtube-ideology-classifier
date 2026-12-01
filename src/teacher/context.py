@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from pathlib import Path
 from dotenv import load_dotenv
+import httpx
 from openai import OpenAI
 import polars as pl
 from pydantic import BaseModel, Field
@@ -42,15 +43,22 @@ class VideoAnalysis(BaseModel):
     political_saliency_reasoning: str = Field(description="Brief reasoning on video's political salience.")
     political_saliency: float = Field(description="Political salience of this video (0.0 = apolitical, 1.0 = explicit political commentary)", ge=0.0, le=1.0)
 
-def create_context_client():
+def create_context_client(num_workers: int | None = None):
+    pool_size = max(256, num_workers or NUM_WORKERS_CONTEXT)
+    http_client = httpx.Client(
+        limits=httpx.Limits(max_connections=pool_size, max_keepalive_connections=pool_size),
+        timeout=300.0,
+    )
     if LOCAL_SERVER:
         return OpenAI(
             base_url="http://localhost:8000/v1",
             api_key="EMPTY",
+            http_client=http_client,
         )
     else:
         return OpenAI(
             api_key=os.getenv("OPENAI_API_KEY"),
+            http_client=http_client,
         )
 
 def query_model(
@@ -61,17 +69,13 @@ def query_model(
         model: str = CONTEXT_MODEL,
         extra_args: dict | None = None,
 ):
-    api_model = model
-    if LOCAL_SERVER and "qwen" in model.lower():
-        api_model = "qwen"
-
     # Fetch model-specific extra arguments (e.g. chat_template_kwargs) from __init__.py
     model_kwargs = dict(MODEL_EXTRA_ARGS.get(model, {}))
     if extra_args:
         model_kwargs.update(extra_args)
 
     response = client.beta.chat.completions.parse(
-        model=api_model,
+        model=model,
         messages=[
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_prompt},
@@ -106,8 +110,9 @@ def analyze_video(video_data: dict, client: OpenAI, model: str = CONTEXT_MODEL):
         "completion_tokens": usage.completion_tokens,
     }
 
-def analyze_videos(videos : list[dict], dest : Path, client : OpenAI, model: str = CONTEXT_MODEL):
+def analyze_videos(videos : list[dict], dest : Path, client : OpenAI, model: str = CONTEXT_MODEL, num_workers: int | None = None):
     """Analyze videos in batches and save to dest."""
+    workers = num_workers if num_workers is not None else NUM_WORKERS_CONTEXT
     dest.parent.mkdir(parents=True, exist_ok=True)
     df_videos = pl.read_parquet(dest) if dest.exists() else pl.DataFrame()
     if len(df_videos) < len(videos):
@@ -115,7 +120,7 @@ def analyze_videos(videos : list[dict], dest : Path, client : OpenAI, model: str
         for i in range(0, len(remaining), CHUNK_SIZE):
             chunk = remaining[i : i + CHUNK_SIZE]
             analyze_partial = partial(analyze_video, client=client, model=model)
-            with ThreadPoolExecutor(max_workers=NUM_WORKERS_CONTEXT) as executor:
+            with ThreadPoolExecutor(max_workers=workers) as executor:
                 analyses = list(tqdm(executor.map(analyze_partial, chunk), total=len(chunk), desc=f"Stage 1 chunk {i // CHUNK_SIZE + 1}"))
             df_videos = pl.concat([df_videos, pl.DataFrame(analyses)])
             df_videos.write_parquet(dest)
