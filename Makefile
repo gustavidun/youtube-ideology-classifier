@@ -17,6 +17,7 @@ TEST_ID ?= american
 HUMAN_METADATA ?= data/human_labels/vid_metadata.parquet
 LOCAL ?= true
 OVERWRITE ?= false
+NUM_WORKERS ?=
 .PHONY: help install venv teacher-context teacher-pairs eval-teacher benchmark wrangle train serve-qwen8b serve-jev27b serve-qwen-flash clean all
 
 # ------------------------------------------------------------------------------
@@ -32,11 +33,11 @@ help:
 	@echo ""
 	@echo " LLM Teacher Supervision:"
 	@echo "   make teacher-context   Run context generation (mode=context)"
-	@echo "                          Options: VIDEOS_PATH=... CONTEXT_PATH=... CONTEXT_MODEL=... LOCAL=true/false OVERWRITE=true/false"
+	@echo "                          Options: VIDEOS_PATH=... CONTEXT_PATH=... CONTEXT_MODEL=... LOCAL=true/false OVERWRITE=true/false NUM_WORKERS=..."
 	@echo "   make teacher-pairs     Run pairwise scoring (mode=pairs)"
-	@echo "                          Options: CONTEXT_PATH=... OUT_PATH=... DECISION_MODEL=... LOCAL=true/false OVERWRITE=true/false"
+	@echo "                          Options: CONTEXT_PATH=... OUT_PATH=... DECISION_MODEL=... LOCAL=true/false OVERWRITE=true/false NUM_WORKERS=..."
 	@echo "   make eval-teacher      Run teacher evaluation across all conditions on human test set"
-	@echo "                          Options: CONTEXT_MODEL=... DECISION_MODEL=... TEST_ID=... HUMAN_METADATA=... LOCAL=true/false"
+	@echo "                          Options: CONTEXT_MODEL=... DECISION_MODEL=... TEST_ID=... HUMAN_METADATA=... LOCAL=true/false NUM_WORKERS=..."
 	@echo ""
 	@echo " Benchmarking & Visualization:"
 	@echo "   make benchmark         Evaluate teacher models against human labels and update plots"
@@ -72,7 +73,8 @@ teacher-context:
 		--context_path $(CONTEXT_PATH) \
 		--context_model $(CONTEXT_MODEL) \
 		$(if $(filter true,$(LOCAL)),--local,--no-local) \
-		$(if $(filter true,$(OVERWRITE)),--overwrite,--no-overwrite)
+		$(if $(filter true,$(OVERWRITE)),--overwrite,--no-overwrite) \
+		$(if $(strip $(NUM_WORKERS)),--num_workers $(NUM_WORKERS))
 
 teacher-pairs:
 	$(PYTHON) -m src.teacher \
@@ -81,7 +83,8 @@ teacher-pairs:
 		--out_path $(OUT_PATH) \
 		--decision_model $(DECISION_MODEL) \
 		$(if $(filter true,$(LOCAL)),--local,--no-local) \
-		$(if $(filter true,$(OVERWRITE)),--overwrite,--no-overwrite)
+		$(if $(filter true,$(OVERWRITE)),--overwrite,--no-overwrite) \
+		$(if $(strip $(NUM_WORKERS)),--num_workers $(NUM_WORKERS))
 
 eval-teacher:
 	$(PYTHON) -m src.eval.teacher \
@@ -89,7 +92,8 @@ eval-teacher:
 		--decision_model $(DECISION_MODEL) \
 		--test_id $(TEST_ID) \
 		--human_metadata $(HUMAN_METADATA) \
-		$(if $(filter true,$(LOCAL)),--local,--no-local)
+		$(if $(filter true,$(LOCAL)),--local,--no-local) \
+		$(if $(strip $(NUM_WORKERS)),--num_workers $(NUM_WORKERS))
 
 # ------------------------------------------------------------------------------
 # Evaluation Benchmark & Leaderboard

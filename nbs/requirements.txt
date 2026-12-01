@@ -1,0 +1,12 @@
+-r ../requirements.txt
+ipykernel
+scipy
+umap-learn
+wordcloud
+statsmodels
+adjustText
+lingua-language-detector
+prince
+networkx
+youtube-comment-downloader
+
