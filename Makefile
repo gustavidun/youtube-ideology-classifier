@@ -4,6 +4,7 @@
 
 SHELL := /bin/bash
 PYTHON := .venv/bin/python
+UV ?= $(shell command -v uv 2>/dev/null || echo $(HOME)/.local/bin/uv)
 
 # Default Configurations & Paths
 CONFIG ?= configs/small_ranked.yaml
@@ -18,7 +19,7 @@ HUMAN_METADATA ?= data/human_labels/vid_metadata.parquet
 LOCAL ?= true
 OVERWRITE ?= false
 NUM_WORKERS ?=
-.PHONY: help install venv teacher-context teacher-pairs eval-teacher benchmark wrangle train serve-qwen8b serve-jev27b serve-qwen-flash clean all
+.PHONY: help uv-check install venv teacher-context teacher-pairs eval-teacher benchmark wrangle train serve-qwen8b serve-jev27b serve-qwen-flash clean all
 
 # ------------------------------------------------------------------------------
 # Help / Documentation
@@ -55,13 +56,18 @@ help:
 # ------------------------------------------------------------------------------
 # Environment Setup
 # ------------------------------------------------------------------------------
-venv:
-	python3 -m venv .venv
-	$(PYTHON) -m pip install --upgrade pip
-	$(PYTHON) -m pip install -r requirements.txt
+uv-check:
+	@if [ ! -x "$(UV)" ] && ! command -v "$(UV)" >/dev/null 2>&1; then \
+		curl -LsSf https://astral.sh/uv/install.sh | sh; \
+	fi
 
-install:
-	$(PYTHON) -m pip install -r requirements.txt
+venv: uv-check
+	"$(UV)" venv --clear .venv
+	"$(UV)" pip install --python $(PYTHON) -r requirements.txt
+
+install: uv-check
+	@if ! "$(PYTHON)" -c "" >/dev/null 2>&1; then "$(UV)" venv --clear .venv; fi
+	"$(UV)" pip install --python $(PYTHON) -r requirements.txt
 
 # ------------------------------------------------------------------------------
 # Teacher LLM Inference Pipeline

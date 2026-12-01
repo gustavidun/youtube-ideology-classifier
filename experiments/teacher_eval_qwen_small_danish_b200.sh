@@ -6,7 +6,8 @@ export VLLM_USE_RUST_FRONTEND=1
 VLLM_LOG="vllm_server.log"
 VLLM_PID=""
 
-if [ ! -x ".venv/bin/python" ]; then
+VLLM_PY=$(awk 'NR==1{sub(/^#!/,""); print $1}' .venv/bin/vllm 2>/dev/null || true)
+if ! .venv/bin/python -c "" >/dev/null 2>&1 || [ -z "$VLLM_PY" ] || [ ! -x "$VLLM_PY" ]; then
   make venv
 else
   make install
