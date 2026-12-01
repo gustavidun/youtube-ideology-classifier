@@ -1,12 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [ -f ".env" ]; then
-  set -a
-  source .env
-  set +a
-fi
-
 export VLLM_USE_RUST_FRONTEND=1
 
 VLLM_LOG="vllm_server.log"
