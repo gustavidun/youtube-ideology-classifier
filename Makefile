@@ -61,10 +61,11 @@ uv-check:
 
 venv: uv-check
 	"$(UV)" venv --clear --seed .venv
-	"$(UV)" pip install --python $(PYTHON) -r requirements.txt
+	@$(MAKE) --no-print-directory install
 
 install: uv-check
 	"$(UV)" pip install --python $(PYTHON) -r requirements.txt
+	.venv/bin/vllm download-kernels
 
 # ------------------------------------------------------------------------------
 # Teacher LLM Inference Pipeline

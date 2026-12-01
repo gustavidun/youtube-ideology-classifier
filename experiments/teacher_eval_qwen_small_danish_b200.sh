@@ -8,8 +8,6 @@ VLLM_PID=""
 
 make install
 
-.venv/bin/vllm download-kernels
-
 cleanup() {
   if [ -n "$VLLM_PID" ] && kill -0 "$VLLM_PID" 2>/dev/null; then
     echo "Stopping vLLM server (PID $VLLM_PID)..."
