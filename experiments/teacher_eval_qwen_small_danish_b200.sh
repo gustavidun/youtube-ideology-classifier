@@ -26,9 +26,8 @@ trap cleanup EXIT
   --kv-cache-dtype fp8 \
   --attention-config.indexer_kv_dtype fp8 \
   --enable-auto-tool-choice \
-  --tool-call-parser qwen3_coder \
-  --reasoning-parser qwen3 \
   --speculative-config '{"method":"mtp","num_speculative_tokens":3}' \
+  --language-model-only \
   > "$VLLM_LOG" 2>&1 &
 VLLM_PID=$!
 
