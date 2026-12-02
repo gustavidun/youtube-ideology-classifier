@@ -25,7 +25,6 @@ trap cleanup EXIT
   --tensor-parallel-size 2 \
   --kv-cache-dtype fp8 \
   --attention-config.indexer_kv_dtype fp8 \
-  --enable-auto-tool-choice \
   --speculative-config '{"method":"mtp","num_speculative_tokens":3}' \
   --language-model-only \
   > "$VLLM_LOG" 2>&1 &

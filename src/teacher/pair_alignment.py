@@ -14,7 +14,7 @@ from openai import OpenAI
 
 from src.config import OUT_DIR, ROOT
 from src.teacher.context import VideoAnalysis, create_context_client
-from src.teacher import DECISION_MODEL, parse_structured_completion, teacher_retry
+from src.teacher import DECISION_MODEL, MODEL_EXTRA_ARGS, teacher_retry
 
 LOCAL_SERVER = True
 NUM_WORKERS_DECISION = 10 if LOCAL_SERVER else 40
@@ -151,16 +151,23 @@ def _chat_api_inference(state: str, questions: dict, client: OpenAI, model: str 
     )
     user_prompt = f"{state.strip()}\n\n{criteria_text}"
 
-    parsed, resp_usage = parse_structured_completion(
-        client=client,
+    model_kwargs = dict(MODEL_EXTRA_ARGS.get(model, {}))
+
+    resp = client.beta.chat.completions.parse(
         model=model,
-        system_prompt="Analyze the videos and provide structured ratings according to the specified criteria.",
-        user_prompt=user_prompt,
+        messages=[
+            {"role": "system", "content": "Analyze the videos and provide structured ratings according to the specified criteria."},
+            {"role": "user", "content": user_prompt},
+        ],
         response_format=schema,
+        **model_kwargs,
     )
+    parsed = resp.choices[0].message.parsed
+    if parsed is None:
+        raise ValueError("Model returned empty parsed response")
     usage = {
-        "prompt_tokens": resp_usage.prompt_tokens,
-        "completion_tokens": resp_usage.completion_tokens,
+        "prompt_tokens": resp.usage.prompt_tokens,
+        "completion_tokens": resp.usage.completion_tokens,
     }
 
     ans = {}
