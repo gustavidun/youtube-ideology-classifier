@@ -11,8 +11,8 @@ load_dotenv(ROOT / ".env", override=True)
 
 LOCAL_SERVER = True
 
-D_MODELS = Literal["typesafe/jev-1.14", "autotrust/JEV-27B", "gpt-4o-mini", "Qwen/Qwen3-8B", "Qwen/Qwen3.8-Flash-Next"]
-C_MODELS = Literal["gpt-4o-mini", "Qwen/Qwen3-8B", "Qwen/Qwen3.8-Flash-Next"]
+D_MODELS = Literal["typesafe/jev-1.14", "autotrust/JEV-27B", "gpt-4o-mini", "Qwen/Qwen3-8B", "Qwen/Qwen3.8-Flash-Next", "Inferact/Qwen3.8-Flash-Next-NVFP4", "Inferact/Qwen3.8-Flash-Next-NVFP4-Reasoning", "Qwen/Qwen3.8-Flash-Next-FP8", "Qwen/Qwen3.8-Flash-Next-FP8-Reasoning"]
+C_MODELS = Literal["gpt-4o-mini", "Qwen/Qwen3-8B", "Qwen/Qwen3.8-Flash-Next", "Inferact/Qwen3.8-Flash-Next-NVFP4", "Inferact/Qwen3.8-Flash-Next-NVFP4-Reasoning", "Qwen/Qwen3.8-Flash-Next-FP8", "Qwen/Qwen3.8-Flash-Next-FP8-Reasoning"]
 
 DECISION_MODEL: D_MODELS = "Qwen/Qwen3.8-Flash-Next"
 CONTEXT_MODEL: C_MODELS = "Qwen/Qwen3.8-Flash-Next"
