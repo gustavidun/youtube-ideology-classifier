@@ -1,0 +1,6 @@
+Model,Class,precision,recall,f1-score,support
+qwen3-8b + jev-27b,False,0.0,0.0,0.0,0
+qwen3-8b + jev-27b,True,1.0,0.8966,0.9455,2156
+qwen3-8b + jev-27b,accuracy,,,0.8966,2156
+qwen3-8b + jev-27b,macro avg,0.5,0.4483,0.4727,2156
+qwen3-8b + jev-27b,weighted avg,1.0,0.8966,0.9455,2156

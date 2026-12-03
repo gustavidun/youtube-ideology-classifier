@@ -6,7 +6,7 @@ Classification of political ideology in YouTube videos along overall, economic, 
 
 Evaluated on 4,152 human pairwise judgments across 2,162 unique political videos (`data/human_labels/human_labels.pkl`).
 
-![Teacher Ideology Benchmark](plots/leaderboard.png)
+![Teacher Ideology Benchmark](plots/leaderboard_danish.png)
 
 ## Pipeline
 

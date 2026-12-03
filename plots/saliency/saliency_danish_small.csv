@@ -1,0 +1,6 @@
+Model,Class,precision,recall,f1-score,support
+qwen3.8-flash-next,False,1.0,0.5,0.6667,32
+qwen3.8-flash-next,True,0.7975,1.0,0.8873,63
+qwen3.8-flash-next,accuracy,,,0.8316,95
+qwen3.8-flash-next,macro avg,0.8987,0.75,0.777,95
+qwen3.8-flash-next,weighted avg,0.8657,0.8316,0.813,95

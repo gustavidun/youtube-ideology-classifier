@@ -7,11 +7,16 @@ TEST_ID="danish"
 HUMAN_METADATA="data/human_labels/danish.parquet"
 NUM_WORKERS=192
 REASONING=false
+FP8=false
 VLLM_PID=""
 
-if [ "${1:-}" = "--reasoning" ]; then
-  REASONING=true
-fi
+for arg in "$@"; do
+  case "$arg" in
+    --reasoning) REASONING=true ;;
+    --fp8) FP8=true ;;
+    *) echo "Unknown flag: $arg" >&2; exit 1 ;;
+  esac
+done
 
 make install
 
@@ -75,5 +80,8 @@ run_model() {
   fi
 }
 
-run_model "Inferact/Qwen3.8-Flash-Next-NVFP4"
-run_model "Qwen/Qwen3.8-Flash-Next-FP8"
+if [ "$FP8" = true ]; then
+  run_model "Qwen/Qwen3.8-Flash-Next-FP8"
+else
+  run_model "Inferact/Qwen3.8-Flash-Next-NVFP4"
+fi

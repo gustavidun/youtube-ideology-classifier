@@ -1,0 +1,19 @@
+Model,Method,Dimension,Context,Setup,Accuracy (%),Pairs
+qwen3.8-flash-next-nvfp4,Ranking (Elo),Overall,With Context,qwen3.8-flash-next-nvfp4  |  Ranking (Overall),60.0,95
+qwen3.8-flash-next-nvfp4,Ranking (Elo),Economic,With Context,qwen3.8-flash-next-nvfp4  |  Ranking (Economic),55.79,95
+qwen3.8-flash-next-nvfp4,Ranking (Elo),Cultural,With Context,qwen3.8-flash-next-nvfp4  |  Ranking (Cultural),63.16,95
+qwen3.8-flash-next-nvfp4,Ranking (Elo),Overall,No Context,qwen3.8-flash-next-nvfp4  |  Ranking (Overall),57.89,95
+qwen3.8-flash-next-nvfp4,Ranking (Elo),Economic,No Context,qwen3.8-flash-next-nvfp4  |  Ranking (Economic),57.89,95
+qwen3.8-flash-next-nvfp4,Ranking (Elo),Cultural,No Context,qwen3.8-flash-next-nvfp4  |  Ranking (Cultural),58.95,95
+qwen3.8-flash-next-nvfp4,Absolute (Direct),Overall,With Context,qwen3.8-flash-next-nvfp4  |  Absolute (Overall),68.42,95
+qwen3.8-flash-next-nvfp4,Absolute (Direct),Economic,With Context,qwen3.8-flash-next-nvfp4  |  Absolute (Economic),63.16,95
+qwen3.8-flash-next-nvfp4,Absolute (Direct),Cultural,With Context,qwen3.8-flash-next-nvfp4  |  Absolute (Cultural),70.53,95
+qwen3.8-flash-next-nvfp4,Absolute (Direct),Overall,No Context,qwen3.8-flash-next-nvfp4  |  Absolute (Overall),62.11,95
+qwen3.8-flash-next-nvfp4,Absolute (Direct),Economic,No Context,qwen3.8-flash-next-nvfp4  |  Absolute (Economic),63.16,95
+qwen3.8-flash-next-nvfp4,Absolute (Direct),Cultural,No Context,qwen3.8-flash-next-nvfp4  |  Absolute (Cultural),61.05,95
+qwen3.8-flash-next-nvfp4-reasoning,Ranking (Elo),Overall,With Context,qwen3.8-flash-next-nvfp4-reasoning  |  Ranking (Overall),69.47,95
+qwen3.8-flash-next-nvfp4-reasoning,Ranking (Elo),Economic,With Context,qwen3.8-flash-next-nvfp4-reasoning  |  Ranking (Economic),57.89,95
+qwen3.8-flash-next-nvfp4-reasoning,Ranking (Elo),Cultural,With Context,qwen3.8-flash-next-nvfp4-reasoning  |  Ranking (Cultural),71.58,95
+qwen3.8-flash-next-nvfp4-reasoning,Absolute (Direct),Overall,With Context,qwen3.8-flash-next-nvfp4-reasoning  |  Absolute (Overall),71.58,95
+qwen3.8-flash-next-nvfp4-reasoning,Absolute (Direct),Economic,With Context,qwen3.8-flash-next-nvfp4-reasoning  |  Absolute (Economic),62.11,95
+qwen3.8-flash-next-nvfp4-reasoning,Absolute (Direct),Cultural,With Context,qwen3.8-flash-next-nvfp4-reasoning  |  Absolute (Cultural),72.63,95
