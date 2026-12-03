@@ -68,5 +68,5 @@ run_model() {
   sleep 5
 }
 
-run_model "Qwen/Qwen3.8-Flash-Next-NVFP4"
+run_model "Inferact/Qwen3.8-Flash-Next-NVFP4"
 run_model "Qwen/Qwen3.8-Flash-Next-FP8"

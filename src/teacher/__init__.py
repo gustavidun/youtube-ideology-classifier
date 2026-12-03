@@ -32,7 +32,7 @@ MODEL_EXTRA_ARGS: dict[str, dict] = {
             },
         },
     },
-    "Qwen/Qwen3.8-Flash-Next-NVFP4": {
+    "Inferact/Qwen3.8-Flash-Next-NVFP4": {
         "temperature": 0.7,
         "top_p": 0.80,
         "presence_penalty": 1.5,
@@ -46,7 +46,7 @@ MODEL_EXTRA_ARGS: dict[str, dict] = {
             },
         },
     },
-    "Qwen/Qwen3.8-Flash-Next-NVFP4-Reasoning": {
+    "Inferact/Qwen3.8-Flash-Next-NVFP4-Reasoning": {
         "temperature": 0.6,
         "top_p": 0.95,
         "presence_penalty": 1.5,
