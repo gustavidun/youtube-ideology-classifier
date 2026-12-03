@@ -15,7 +15,7 @@ from sklearn.metrics import accuracy_score
 from src.config import DATA_DIR, ROOT
 
 EVAL_DIR = DATA_DIR / "out" / "eval" / "teacher"
-HUMAN_LABELS_PATH = DATA_DIR / "human_labels" / "human_labels.pkl"
+HUMAN_LABELS_PATH = DATA_DIR / "human_labels" / "american_annotations.parquet"
 PLOTS_DIR = ROOT / "plots"
 OUTPUT_PLOT = PLOTS_DIR / "leaderboard.png"
 OUTPUT_DATA = PLOTS_DIR / "leaderboard.parquet"
@@ -30,7 +30,7 @@ def evaluate_scores(score_dict: dict, human_labels: pd.DataFrame):
         return 0.0, 0
 
     pred_is_top = (df_eval["top"] > df_eval["bot"]) == (
-        df_eval["category_name"] == "Indicate which video is more conservative"
+        df_eval["category_name"] == "Which video is more right leaning?"
     )
     pred_label = np.where(pred_is_top, "top", "bot")
     acc = round(accuracy_score(df_eval["human_label"], pred_label) * 100, 2)
@@ -39,7 +39,7 @@ def evaluate_scores(score_dict: dict, human_labels: pd.DataFrame):
 
 def run_benchmark():
     PLOTS_DIR.mkdir(parents=True, exist_ok=True)
-    human_labels = pd.read_pickle(HUMAN_LABELS_PATH)
+    human_labels = pd.read_parquet(HUMAN_LABELS_PATH)
 
     records = []
     for m_dir in sorted(EVAL_DIR.iterdir()):
