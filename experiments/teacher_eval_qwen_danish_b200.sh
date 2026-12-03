@@ -20,14 +20,14 @@ stop_vllm() {
 }
 trap stop_vllm EXIT
 
-run_model() {
-  local model="$1"
-  local log_file="vllm_${model##*/}.log"
+serve_and_eval() {
+  local hf_model="$1"
+  local served_name="$2"
+  shift 2
+  local log_file="vllm_${served_name##*/}.log"
 
-  rm -rf "${HF_HOME:-$HOME/.cache/huggingface}/hub"
-
-  .venv/bin/vllm serve "$model" \
-    --served-model-name "$model" "${model}-Reasoning" \
+  .venv/bin/vllm serve "$hf_model" \
+    --served-model-name "$served_name" \
     --max-num-seqs 256 \
     --enable-prefix-caching \
     --enable-expert-parallel \
@@ -35,12 +35,12 @@ run_model() {
     --kv-cache-dtype fp8 \
     --attention-config.indexer_kv_dtype fp8 \
     --speculative-config '{"method":"mtp","num_speculative_tokens":3}' \
-    --reasoning-parser qwen3 \
     --language-model-only \
+    "$@" \
     > "$log_file" 2>&1 &
   VLLM_PID=$!
 
-  echo "Waiting for $model (PID $VLLM_PID, logs: $log_file)..."
+  echo "Waiting for $served_name (PID $VLLM_PID, logs: $log_file)..."
   until curl -fsS http://localhost:8000/v1/models >/dev/null 2>&1; do
     if ! kill -0 "$VLLM_PID" 2>/dev/null; then
       echo "vLLM server exited unexpectedly. Last 150 lines of $log_file:" >&2
@@ -51,14 +51,7 @@ run_model() {
   done
 
   make eval-teacher \
-    MODEL="$model" \
-    TEST_ID="$TEST_ID" \
-    HUMAN_METADATA="$HUMAN_METADATA" \
-    LOCAL=true \
-    NUM_WORKERS="$NUM_WORKERS"
-
-  make eval-teacher \
-    MODEL="${model}-Reasoning" \
+    MODEL="$served_name" \
     TEST_ID="$TEST_ID" \
     HUMAN_METADATA="$HUMAN_METADATA" \
     LOCAL=true \
@@ -66,6 +59,13 @@ run_model() {
 
   stop_vllm
   sleep 5
+}
+
+run_model() {
+  local model="$1"
+  rm -rf "${HF_HOME:-$HOME/.cache/huggingface}/hub"
+  serve_and_eval "$model" "$model"
+  serve_and_eval "$model" "${model}-Reasoning" --reasoning-parser qwen3
 }
 
 run_model "Inferact/Qwen3.8-Flash-Next-NVFP4"
