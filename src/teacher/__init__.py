@@ -32,6 +32,62 @@ MODEL_EXTRA_ARGS: dict[str, dict] = {
             },
         },
     },
+    "Qwen/Qwen3.8-Flash-Next-NVFP4": {
+        "temperature": 0.7,
+        "top_p": 0.80,
+        "presence_penalty": 1.5,
+        "max_tokens": 2048,
+        "extra_body": {
+            "top_k": 20,
+            "min_p": 0.0,
+            "repetition_penalty": 1.0,
+            "chat_template_kwargs": {
+                "enable_thinking": False,
+            },
+        },
+    },
+    "Qwen/Qwen3.8-Flash-Next-NVFP4-Reasoning": {
+        "temperature": 0.6,
+        "top_p": 0.95,
+        "presence_penalty": 1.5,
+        "max_tokens": 8192,
+        "extra_body": {
+            "top_k": 20,
+            "min_p": 0.0,
+            "repetition_penalty": 1.0,
+            "chat_template_kwargs": {
+                "enable_thinking": True,
+            },
+        },
+    },
+    "Qwen/Qwen3.8-Flash-Next-FP8": {
+        "temperature": 0.7,
+        "top_p": 0.80,
+        "presence_penalty": 1.5,
+        "max_tokens": 2048,
+        "extra_body": {
+            "top_k": 20,
+            "min_p": 0.0,
+            "repetition_penalty": 1.0,
+            "chat_template_kwargs": {
+                "enable_thinking": False,
+            },
+        },
+    },
+    "Qwen/Qwen3.8-Flash-Next-FP8-Reasoning": {
+        "temperature": 0.6,
+        "top_p": 0.95,
+        "presence_penalty": 1.5,
+        "max_tokens": 8192,
+        "extra_body": {
+            "top_k": 20,
+            "min_p": 0.0,
+            "repetition_penalty": 1.0,
+            "chat_template_kwargs": {
+                "enable_thinking": True,
+            },
+        },
+    },
     "Qwen/Qwen3-8B": {},
     "gpt-4o-mini": {},
 }
