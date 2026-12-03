@@ -6,13 +6,14 @@ export VLLM_USE_RUST_FRONTEND=1
 TEST_ID="danish"
 HUMAN_METADATA="data/human_labels/danish.parquet"
 NUM_WORKERS=192
-REASONING=false
+REASONING_EFFORT=""
 FP8=false
 VLLM_PID=""
 
 for arg in "$@"; do
   case "$arg" in
-    --reasoning) REASONING=true ;;
+    --reasoning-low) REASONING_EFFORT="Low" ;;
+    --reasoning-high) REASONING_EFFORT="High" ;;
     --fp8) FP8=true ;;
     *) echo "Unknown flag: $arg" >&2; exit 1 ;;
   esac
@@ -75,8 +76,8 @@ run_model() {
   local model="$1"
   rm -rf "${HF_HOME:-$HOME/.cache/huggingface}/hub"
   serve_and_eval "$model" "$model"
-  if [ "$REASONING" = true ]; then
-    serve_and_eval "$model" "${model}-Reasoning" --reasoning-parser qwen3
+  if [ -n "$REASONING_EFFORT" ]; then
+    serve_and_eval "$model" "${model}-Reasoning-${REASONING_EFFORT}" --reasoning-parser qwen3
   fi
 }
 

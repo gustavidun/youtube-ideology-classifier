@@ -1,11 +1,11 @@
 Model,Class,precision,recall,f1-score,support
-qwen3.8-flash-next-nvfp4,False,0.9811,0.5532,0.7075,94
-qwen3.8-flash-next-nvfp4,True,0.7742,0.9931,0.8701,145
-qwen3.8-flash-next-nvfp4,accuracy,,,0.8201,239
-qwen3.8-flash-next-nvfp4,macro avg,0.8777,0.7731,0.7888,239
-qwen3.8-flash-next-nvfp4,weighted avg,0.8556,0.8201,0.8061,239
-qwen3.8-flash-next-nvfp4-reasoning,False,1.0,0.3617,0.5312,94
-qwen3.8-flash-next-nvfp4-reasoning,True,0.7073,1.0,0.8286,145
-qwen3.8-flash-next-nvfp4-reasoning,accuracy,,,0.749,239
-qwen3.8-flash-next-nvfp4-reasoning,macro avg,0.8537,0.6809,0.6799,239
-qwen3.8-flash-next-nvfp4-reasoning,weighted avg,0.8224,0.749,0.7116,239
+qwen3.8-flash-next-nvfp4,False,0.9859,0.5147,0.6763,136
+qwen3.8-flash-next-nvfp4,True,0.7471,0.9949,0.8534,196
+qwen3.8-flash-next-nvfp4,accuracy,,,0.7982,332
+qwen3.8-flash-next-nvfp4,macro avg,0.8665,0.7548,0.7649,332
+qwen3.8-flash-next-nvfp4,weighted avg,0.8449,0.7982,0.7809,332
+qwen3.8-flash-next-nvfp4-reasoning-high,False,1.0,0.3235,0.4889,136
+qwen3.8-flash-next-nvfp4-reasoning-high,True,0.6806,1.0,0.8099,196
+qwen3.8-flash-next-nvfp4-reasoning-high,accuracy,,,0.7229,332
+qwen3.8-flash-next-nvfp4-reasoning-high,macro avg,0.8403,0.6618,0.6494,332
+qwen3.8-flash-next-nvfp4-reasoning-high,weighted avg,0.8114,0.7229,0.6784,332
