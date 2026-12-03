@@ -6,7 +6,12 @@ export VLLM_USE_RUST_FRONTEND=1
 TEST_ID="danish"
 HUMAN_METADATA="data/human_labels/danish.parquet"
 NUM_WORKERS=192
+REASONING=false
 VLLM_PID=""
+
+if [ "${1:-}" = "--reasoning" ]; then
+  REASONING=true
+fi
 
 make install
 
@@ -65,7 +70,9 @@ run_model() {
   local model="$1"
   rm -rf "${HF_HOME:-$HOME/.cache/huggingface}/hub"
   serve_and_eval "$model" "$model"
-  serve_and_eval "$model" "${model}-Reasoning" --reasoning-parser qwen3
+  if [ "$REASONING" = true ]; then
+    serve_and_eval "$model" "${model}-Reasoning" --reasoning-parser qwen3
+  fi
 }
 
 run_model "Inferact/Qwen3.8-Flash-Next-NVFP4"
