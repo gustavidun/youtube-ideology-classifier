@@ -34,7 +34,9 @@ D_MODELS = Literal[
     "mistralai/Mistral-Large-3-675B-Instruct-2512-NVFP4",
     "mistralai/Mistral-Large-3-675B-Instruct-2512",
     "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+    "deepseek-ai/DeepSeek-V4.1-Flash-1017-Reasoning",
     "nvidia/DeepSeek-V4.1-Flash-1017-NVFP4",
+    "nvidia/DeepSeek-V4.1-Flash-1017-NVFP4-Reasoning",
 ]
 C_MODELS = Literal[
     "gpt-4o-mini",
@@ -57,7 +59,9 @@ C_MODELS = Literal[
     "mistralai/Mistral-Large-3-675B-Instruct-2512-NVFP4",
     "mistralai/Mistral-Large-3-675B-Instruct-2512",
     "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+    "deepseek-ai/DeepSeek-V4.1-Flash-1017-Reasoning",
     "nvidia/DeepSeek-V4.1-Flash-1017-NVFP4",
+    "nvidia/DeepSeek-V4.1-Flash-1017-NVFP4-Reasoning",
 ]
 
 DECISION_MODEL: D_MODELS = "Qwen/Qwen3.8-Flash-Next"
@@ -225,12 +229,38 @@ MODEL_EXTRA_ARGS: dict[str, dict] = {
         "max_tokens": 2048,
     },
     "deepseek-ai/DeepSeek-V4.1-Flash-1017": {
+        "max_tokens": 2048,
+        "extra_body": {
+            "chat_template_kwargs": {
+                "enable_thinking": False,
+            },
+        },
+    },
+    "deepseek-ai/DeepSeek-V4.1-Flash-1017-Reasoning": {
         "max_tokens": 4096,
         "reasoning_effort": "low",
+        "extra_body": {
+            "chat_template_kwargs": {
+                "enable_thinking": True,
+            },
+        },
     },
     "nvidia/DeepSeek-V4.1-Flash-1017-NVFP4": {
+        "max_tokens": 2048,
+        "extra_body": {
+            "chat_template_kwargs": {
+                "enable_thinking": False,
+            },
+        },
+    },
+    "nvidia/DeepSeek-V4.1-Flash-1017-NVFP4-Reasoning": {
         "max_tokens": 4096,
         "reasoning_effort": "low",
+        "extra_body": {
+            "chat_template_kwargs": {
+                "enable_thinking": True,
+            },
+        },
     },
     "Qwen/Qwen3-8B": {},
     "gpt-4o-mini": {},
