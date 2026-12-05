@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-export VLLM_USE_RUST_FRONTEND=1
-
 TEST_ID="danish"
 HUMAN_METADATA="data/human_labels/danish.parquet"
 NUM_WORKERS=192
