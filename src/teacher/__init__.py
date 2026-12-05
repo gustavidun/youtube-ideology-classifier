@@ -33,6 +33,8 @@ D_MODELS = Literal[
     "mistralai/Mistral-Small-4-119B-2603-Reasoning",
     "mistralai/Mistral-Large-3-675B-Instruct-2512-NVFP4",
     "mistralai/Mistral-Large-3-675B-Instruct-2512",
+    "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+    "nvidia/DeepSeek-V4.1-Flash-1017-NVFP4",
 ]
 C_MODELS = Literal[
     "gpt-4o-mini",
@@ -54,6 +56,8 @@ C_MODELS = Literal[
     "mistralai/Mistral-Small-4-119B-2603-Reasoning",
     "mistralai/Mistral-Large-3-675B-Instruct-2512-NVFP4",
     "mistralai/Mistral-Large-3-675B-Instruct-2512",
+    "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+    "nvidia/DeepSeek-V4.1-Flash-1017-NVFP4",
 ]
 
 DECISION_MODEL: D_MODELS = "Qwen/Qwen3.8-Flash-Next"
@@ -219,6 +223,14 @@ MODEL_EXTRA_ARGS: dict[str, dict] = {
     },
     "mistralai/Mistral-Large-3-675B-Instruct-2512": {
         "max_tokens": 2048,
+    },
+    "deepseek-ai/DeepSeek-V4.1-Flash-1017": {
+        "max_tokens": 4096,
+        "reasoning_effort": "low",
+    },
+    "nvidia/DeepSeek-V4.1-Flash-1017-NVFP4": {
+        "max_tokens": 4096,
+        "reasoning_effort": "low",
     },
     "Qwen/Qwen3-8B": {},
     "gpt-4o-mini": {},
