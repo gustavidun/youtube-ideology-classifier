@@ -37,6 +37,8 @@ D_MODELS = Literal[
     "deepseek-ai/DeepSeek-V4.1-Flash-1017-Reasoning",
     "nvidia/DeepSeek-V4.1-Flash-1017-NVFP4",
     "nvidia/DeepSeek-V4.1-Flash-1017-NVFP4-Reasoning",
+    "munin-2.0",
+    "munin-2.0-reasoning",
 ]
 C_MODELS = Literal[
     "gpt-4o-mini",
@@ -62,6 +64,8 @@ C_MODELS = Literal[
     "deepseek-ai/DeepSeek-V4.1-Flash-1017-Reasoning",
     "nvidia/DeepSeek-V4.1-Flash-1017-NVFP4",
     "nvidia/DeepSeek-V4.1-Flash-1017-NVFP4-Reasoning",
+    "munin-2.0",
+    "munin-2.0-reasoning",
 ]
 
 DECISION_MODEL: D_MODELS = "Qwen/Qwen3.8-Flash-Next"
@@ -256,6 +260,22 @@ MODEL_EXTRA_ARGS: dict[str, dict] = {
     "nvidia/DeepSeek-V4.1-Flash-1017-NVFP4-Reasoning": {
         "max_tokens": 4096,
         "reasoning_effort": "low",
+        "extra_body": {
+            "chat_template_kwargs": {
+                "enable_thinking": True,
+            },
+        },
+    },
+    "munin-2.0": {
+        "max_tokens": 2048,
+        "extra_body": {
+            "chat_template_kwargs": {
+                "enable_thinking": False,
+            },
+        },
+    },
+    "munin-2.0-reasoning": {
+        "max_tokens": 8192,
         "extra_body": {
             "chat_template_kwargs": {
                 "enable_thinking": True,
