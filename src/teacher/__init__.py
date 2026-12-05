@@ -211,25 +211,31 @@ MODEL_EXTRA_ARGS: dict[str, dict] = {
         "reasoning_effort": "low",
     },
     "mistralai/Mistral-Small-4-119B-2603-NVFP4": {
+        "temperature": 0.2,
         "max_tokens": 2048,
         "reasoning_effort": "none",
     },
     "mistralai/Mistral-Small-4-119B-2603-NVFP4-Reasoning": {
+        "temperature": 0.7,
         "max_tokens": 8192,
         "reasoning_effort": "high",
     },
     "mistralai/Mistral-Small-4-119B-2603": {
+        "temperature": 0.2,
         "max_tokens": 2048,
         "reasoning_effort": "none",
     },
     "mistralai/Mistral-Small-4-119B-2603-Reasoning": {
+        "temperature": 0.7,
         "max_tokens": 8192,
         "reasoning_effort": "high",
     },
     "mistralai/Mistral-Large-3-675B-Instruct-2512-NVFP4": {
+        "temperature": 0.2,
         "max_tokens": 2048,
     },
     "mistralai/Mistral-Large-3-675B-Instruct-2512": {
+        "temperature": 0.2,
         "max_tokens": 2048,
     },
     "deepseek-ai/DeepSeek-V4.1-Flash-1017": {
