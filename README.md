@@ -6,9 +6,9 @@ Classification of political ideology and political saliency in YouTube videos al
 
 ### Teacher Evaluation Benchmark
 
-![Teacher Ideology Benchmark (Danish)](plots/leaderboard_danish.png)
+![Teacher Ideology Benchmark (Danish)](plots/leaderboard_danish_updated.png)
 
-![Political Saliency Benchmark (Danish)](plots/saliency/saliency_danish.png)
+![Political Saliency Benchmark (Danish)](plots/saliency/saliency_danish_updated.png)
 
 ## Setup
 
