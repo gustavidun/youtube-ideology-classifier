@@ -11,7 +11,7 @@ from src.config import DATA_DIR
 import src.teacher.pair_alignment as pa
 import src.teacher.context as pc
 
-PAIRS_PER_VIDEO = 5
+PAIRS_PER_VIDEO = 10
 TEST_ID = "american"
 HUMAN_METADATA_PATH = DATA_DIR / "human_labels" / "american.parquet"
 
