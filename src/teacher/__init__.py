@@ -273,6 +273,7 @@ MODEL_EXTRA_ARGS: dict[str, dict] = {
         },
     },
     "munin-2.0": {
+        "temperature": 0.8,
         "max_tokens": 2048,
         "extra_body": {
             "chat_template_kwargs": {
@@ -281,6 +282,7 @@ MODEL_EXTRA_ARGS: dict[str, dict] = {
         },
     },
     "munin-2.0-reasoning": {
+        "temperature": 0.8,
         "max_tokens": 8192,
         "extra_body": {
             "chat_template_kwargs": {
