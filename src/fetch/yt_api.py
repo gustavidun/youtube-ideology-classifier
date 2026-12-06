@@ -14,6 +14,8 @@ class Video():
     id : str
     title : Optional[str] = None
     channel : Optional[str] = None
+    channel_id : Optional[str] = None
+    channel_description : Optional[str] = None
     description : Optional[str] = None
     tags : Optional[list[str]] = None
     category : Optional[str] = None
@@ -92,6 +94,7 @@ def get_videos_metadata(vids : list[Video]) -> list[Video]:
         Video(
             id=item["id"],
             channel=item["snippet"]["channelTitle"],
+            channel_id=item["snippet"]["channelId"],
             title=item["snippet"]["title"],
             description=item["snippet"].get("description", None),
             category=item["snippet"].get("categoryId", None),
@@ -101,6 +104,26 @@ def get_videos_metadata(vids : list[Video]) -> list[Video]:
     ]
 
     return vids
+
+
+def get_channel_descriptions(channel_ids: list[str]) -> dict[str, Optional[str]]:
+    """Fetch channel descriptions for a list of channel IDs (batched in chunks of 50)."""
+    unique_ids = list(dict.fromkeys(cid for cid in channel_ids if isinstance(cid, str) and cid))
+    descriptions: dict[str, Optional[str]] = {}
+
+    for i in range(0, len(unique_ids), 50):
+        batch = unique_ids[i : i + 50]
+        resp = request(CHANNELS_ENDPOINT, params={
+            "key": YT_API_KEYS[api_index],
+            "part": "snippet",
+            "id": ",".join(batch),
+        })
+        if not resp or "items" not in resp:
+            continue
+        for item in resp["items"]:
+            descriptions[item["id"]] = item.get("snippet", {}).get("description")
+
+    return descriptions
 
 
 def get_channel_video_ids(channel_id: str) -> list[str]:

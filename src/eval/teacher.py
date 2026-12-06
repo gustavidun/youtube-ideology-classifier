@@ -64,10 +64,10 @@ if __name__ == "__main__":
     for cond in CONDITIONS["context"].keys():
         context = generate_context()
         context = [(v, VideoAnalysis.model_validate_json(v["analysis_json"])) for v in context.to_dicts()]
-        pairs = generate_pairs(context, PAIRS_PER_VIDEO)
+        pairs = [(item, None) for item in context] if cond == "absolute" else generate_pairs(context, PAIRS_PER_VIDEO)
         score_pairs(pairs, Path(EVAL_DEST / f"context_{cond}.parquet"), decision_client, CONDITIONS["context"][cond], model=args.decision_model, num_workers=args.num_workers)
     
     for cond in CONDITIONS["no_context"].keys():
         metadata = [(v, None) for v in human_metadata.to_dicts()]
-        pairs = generate_pairs(metadata, PAIRS_PER_VIDEO)
+        pairs = [(item, None) for item in metadata] if cond == "absolute" else generate_pairs(metadata, PAIRS_PER_VIDEO)
         score_pairs(pairs, Path(EVAL_DEST / f"no_context_{cond}.parquet"), decision_client, CONDITIONS["no_context"][cond], model=args.decision_model, num_workers=args.num_workers)

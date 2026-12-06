@@ -1,8 +1,7 @@
 import itertools
-import os
 import random
+import zlib
 from concurrent.futures import ThreadPoolExecutor
-import httpx
 import polars as pl
 from tqdm import tqdm
 from pathlib import Path
@@ -12,9 +11,8 @@ from typing import Literal
 from pydantic import BaseModel, Field
 from openai import OpenAI
 
-from src.config import OUT_DIR, ROOT
-from src.teacher.context import VideoAnalysis, create_context_client
-from src.teacher import DECISION_MODEL, MODEL_EXTRA_ARGS, teacher_retry
+from src.teacher.context import VideoAnalysis, create_context_client, query_model
+from src.teacher import DECISION_MODEL,teacher_retry
 
 LOCAL_SERVER = True
 NUM_WORKERS_DECISION = 10 if LOCAL_SERVER else 40
@@ -25,35 +23,35 @@ PAIRS_PER_VIDEO = 5
 Q_ALIGNMENT = {
     "economic_alignment": {
         "type": "score",
-        "instructions": "Evaluate ideological alignment of the video-pair on economic/fiscal policy. Focus on underlying worldview alignmentn even if the specific topics differ.",
+        "instructions": "Evaluate ideological alignment of the video-pair on economic/fiscal policy on a continuous scale from -1.0 to 1.0. Focus on underlying worldview alignment even if the specific topics differ.",
         "criteria": [
-            "Level 0: Direct Opposition. Diametrically opposed political objectives on fiscal, tax, and labor policy.",
-            "Level 1: Moderate Opposition. Substantial conflict on economic policy priorities.",
-            "Level 2: Neutral / Orthogonal. Economic policy is not relevant, or positions do not conflict.",
-            "Level 3: Moderate Alignment. Substantial shared economic assumptions.",
-            "Level 4: Identical Stance. Shared economic assumptions and identical desired outcomes.",
+            "-1.0: Direct Opposition. Diametrically opposed political objectives on fiscal, tax, and labor policy.",
+            "-0.5: Moderate Opposition. Substantial conflict on economic policy priorities.",
+            "0.0: Neutral / Orthogonal. Economic policy is not relevant, or positions do not conflict.",
+            "0.5: Moderate Alignment. Substantial shared economic assumptions.",
+            "1.0: Identical Stance. Shared economic assumptions and identical desired outcomes.",
         ],
     },
     "galtan_alignment": {
         "type": "score",
-        "instructions": "Evaluate ideological alignment of the video-pair on GAL-TAN (Green/Alternative/Libertarian vs Traditional/Authoritarian/Nationalist) cultural axes. Focus on underlying worldview alignment even if the specific topics differ.",
+        "instructions": "Evaluate ideological alignment of the video-pair on GAL-TAN (Green/Alternative/Libertarian vs Traditional/Authoritarian/Nationalist) cultural axes on a continuous scale from -1.0 to 1.0. Focus on underlying worldview alignment even if the specific topics differ.",
         "criteria": [
-            "Level 0: Direct Opposition. Diametrically opposed cultural, social, and institutional values.",
-            "Level 1: Moderate Opposition. Substantial social or cultural disagreement.",
-            "Level 2: Neutral / Orthogonal. Cultural issues are not relevant, or positions do not conflict.",
-            "Level 3: Moderate Alignment. Substantial shared cultural or social positioning.",
-            "Level 4: Identical Stance. Identical social, cultural, and institutional values.",
+            "-1.0: Direct Opposition. Diametrically opposed cultural, social, and institutional values.",
+            "-0.5: Moderate Opposition. Substantial social or cultural disagreement.",
+            "0.0: Neutral / Orthogonal. Cultural issues are not relevant, or positions do not conflict.",
+            "0.5: Moderate Alignment. Substantial shared cultural or social positioning.",
+            "1.0: Identical Stance. Identical social, cultural, and institutional values.",
         ],
     },
     "overall_ideological_alignment": {
         "type": "score",
-        "instructions": "Evaluate the overall directional ideological alignment of the video-pair.",
+        "instructions": "Evaluate the overall ideological alignment of the video-pair on a continuous scale from -1.0 to 1.0.",
         "criteria": [
-            "Level 0: Direct Opposition. Diametrically opposed ideological viewpoints.",
-            "Level 1: Moderate Opposition. Substantial conflict on ideological viewpoints.",
-            "Level 2: Neutral / Orthogonal. No discernible ideological conflict or alignment.",
-            "Level 3: Moderate Alignment. Substantial shared ideological viewpoints.",
-            "Level 4: Identical Stance. Identical ideological viewpoints.",
+            "-1.0: Direct Opposition. Diametrically opposed ideological viewpoints.",
+            "-0.5: Moderate Opposition. Substantial conflict on ideological viewpoints.",
+            "0.0: Neutral / Orthogonal. No discernible ideological conflict or alignment.",
+            "0.5: Moderate Alignment. Substantial shared ideological viewpoints.",
+            "1.0: Identical Stance. Identical ideological viewpoints.",
         ],
     },
 }
@@ -76,61 +74,76 @@ Q_RANKING = {
 Q_ABSOLUTE = {
     "galtan_score": {
         "type": "score",
-        "instructions": "Evaluate the GAL-TAN (Green/Alternative/Libertarian vs Traditional/Authoritarian/Nationalist) ideology score of the video." ,
+        "instructions": "Evaluate the GAL-TAN (Green/Alternative/Libertarian vs Traditional/Authoritarian/Nationalist) ideology score of the video on a continuous scale from -1.0 to 1.0.",
         "criteria": [
-            "Level 0 Far-left.",
-            "Level 1 Left.",
-            "Level 2 Center.",
-            "Level 3 Right.",
-            "Level 4 Far-right.",
+            "-1.0: Far-left / strongly GAL (progressive, green, libertarian).",
+            "-0.5: Center-left / moderately GAL.",
+            "0.0: Center / neutral.",
+            "0.5: Center-right / moderately TAN.",
+            "1.0: Far-right / strongly TAN (traditional, authoritarian, nationalist).",
         ]
     },
     "economic_score": {
         "type": "score",
-        "instructions": "Evaluate the economic ideology score of the video." ,
+        "instructions": "Evaluate the economic ideology score of the video on a continuous scale from -1.0 to 1.0.",
         "criteria": [
-            "Level 0 Far-left.",
-            "Level 1 Left.",
-            "Level 2 Center.",
-            "Level 3 Right.",
-            "Level 4 Far-right.",
+            "-1.0: Far-left (anti-capitalist, strong redistribution/state control).",
+            "-0.5: Center-left (social democratic, pro-welfare/regulation).",
+            "0.0: Center / neutral.",
+            "0.5: Center-right (pro-market, lower taxes/deregulation).",
+            "1.0: Far-right / strongly libertarian free-market.",
         ]
     },
     "overall_score": {
         "type": "score",
-        "instructions": "Evaluate the overall ideological score of the video.",
+        "instructions": "Evaluate the overall ideological score of the video on a continuous scale from -1.0 to 1.0.",
         "criteria": [
-            "Level 0 Far-left.",
-            "Level 1 Left.",
-            "Level 2 Center.",
-            "Level 3 Right.",
-            "Level 4 Far-right.",
+            "-1.0: Far-left.",
+            "-0.5: Left.",
+            "0.0: Center / neutral.",
+            "0.5: Right.",
+            "1.0: Far-right.",
         ]
     }
 }
 
-class ScoreItem(BaseModel):
-    score: int = Field(ge=0, le=4, description="Level 0 to 4 based on criteria")
+class AlignmentScoreItem(BaseModel):
+    reasoning: str = Field(description="Brief justification.")
+    score: float = Field(
+        ge=-1.0,
+        le=1.0,
+        description="Continuous alignment score from -1.0 (direct opposition) to 1.0 (identical stance). Use fine-grained decimal values (e.g., -0.75, -0.2, 0.35), not just the anchor points.",
+    )
+    confidence: float = Field(default=1.0, ge=0.0, le=1.0)
+
+class AbsoluteScoreItem(BaseModel):
+    reasoning: str = Field(description="Brief justification.")
+    score: float = Field(
+        ge=-1.0,
+        le=1.0,
+        description="Continuous ideology score from -1.0 (far-left) to 1.0 (far-right). Use fine-grained decimal values (e.g., -0.75, -0.2, 0.35), not just the anchor points.",
+    )
     confidence: float = Field(default=1.0, ge=0.0, le=1.0)
 
 class RankingItem(BaseModel):
-    is_more_right_leaning: bool = Field(description="True if video A is more right-leaning than video B")
+    reasoning: str = Field(description="Brief justification.")
+    choice: Literal["A", "B"] = Field(description='Which video matches the question: "A" or "B"')
     confidence: float = Field(default=1.0, ge=0.5, le=1.0)
 
 class AlignmentAnalysis(BaseModel):
-    economic_alignment: ScoreItem
-    galtan_alignment: ScoreItem
-    overall_ideological_alignment: ScoreItem
+    economic_alignment: AlignmentScoreItem
+    galtan_alignment: AlignmentScoreItem
+    overall_ideological_alignment: AlignmentScoreItem
 
 class RankingAnalysis(BaseModel):
-    is_more_right_leaning_economic: RankingItem
-    is_more_right_leaning_cultural: RankingItem
-    is_more_right_leaning_overall: RankingItem
+    economic: RankingItem
+    cultural: RankingItem
+    overall: RankingItem
 
 class AbsoluteAnalysis(BaseModel):
-    galtan_score: ScoreItem
-    economic_score: ScoreItem
-    overall_score: ScoreItem
+    galtan_score: AbsoluteScoreItem
+    economic_score: AbsoluteScoreItem
+    overall_score: AbsoluteScoreItem
 
 def _get_schema(questions: dict):
     if "economic_alignment" in questions:
@@ -139,180 +152,125 @@ def _get_schema(questions: dict):
         return RankingAnalysis
     return AbsoluteAnalysis
 
-def _extract_probs(question_data: dict) -> dict[str, float]:
-    probs = question_data.get("probabilities", {})
-    return {str(k): round(float(probs.get(str(k), probs.get(k, 0.0))), 4) for k in range(5)}
-
-def _chat_api_inference(state: str, questions: dict, client: OpenAI, model: str = DECISION_MODEL) -> tuple[dict, dict]:
+def _chat_api_inference(
+    state: str,
+    questions: dict,
+    client: OpenAI,
+    model: str = DECISION_MODEL,
+    ask_right: bool = True,
+) -> tuple[dict, dict]:
     schema = _get_schema(questions)
-    criteria_text = "\n\n".join(
-        f"{q_key}:\n{q_data['instructions']}\n" + "\n".join(q_data.get("criteria", []))
-        for q_key, q_data in questions.items()
-    )
+    if questions == Q_RANKING:
+        direction = "right-leaning" if ask_right else "left-leaning"
+        criteria_text = "\n\n".join([
+            f'economic:\nWhich video is more {direction} on an economic ideology scale? Answer "A" or "B".',
+            f'cultural:\nWhich video is more {direction} on a GAL-TAN (Green/Alternative/Libertarian vs Traditional/Authoritarian/Nationalist) ideology scale? Answer "A" or "B".',
+            f'overall:\nWhich video is more {direction} on an overall ideological scale? Answer "A" or "B".',
+        ])
+    else:
+        criteria_text = "\n\n".join(
+            f"{q_key}:\n{q_data['instructions']}\n" + "\n".join(q_data.get("criteria", []))
+            for q_key, q_data in questions.items()
+        )
     user_prompt = f"{state.strip()}\n\n{criteria_text}"
 
-    model_kwargs = dict(MODEL_EXTRA_ARGS.get(model, {}))
-
-    resp = client.beta.chat.completions.parse(
-        model=model,
-        messages=[
-            {"role": "system", "content": "Analyze the videos and provide structured ratings according to the specified criteria."},
-            {"role": "user", "content": user_prompt},
-        ],
-        response_format=schema,
-        **model_kwargs,
+    system_prompt = (
+        "Analyze the video and provide structured ratings according to the specified criteria."
+        if questions == Q_ABSOLUTE
+        else "Analyze the videos and provide structured ratings according to the specified criteria."
     )
-    parsed = resp.choices[0].message.parsed
-    if parsed is None:
-        raise ValueError("Model returned empty parsed response")
+    parsed, raw_usage = query_model(
+        system_prompt=system_prompt,
+        user_prompt=user_prompt,
+        response_format=schema,
+        client=client,
+        model=model,
+    )
     usage = {
-        "prompt_tokens": resp.usage.prompt_tokens,
-        "completion_tokens": resp.usage.completion_tokens,
+        "prompt_tokens": raw_usage.prompt_tokens,
+        "completion_tokens": raw_usage.completion_tokens,
     }
 
     ans = {}
-    for q_key in questions:
-        val = getattr(parsed, q_key)
-        if hasattr(val, "score"):
-            conf = val.confidence
+    if questions == Q_RANKING:
+        for dim in ("economic", "cultural", "overall"):
+            val = getattr(parsed, dim)
+            is_more_right = (val.choice == "A") if ask_right else (val.choice == "B")
+            ans[f"is_more_right_leaning_{dim}"] = {
+                "noul": is_more_right,
+                "confidence": val.confidence,
+            }
+    else:
+        for q_key in questions:
+            val = getattr(parsed, q_key)
             ans[q_key] = {
                 "score": val.score,
-                "confidence": conf,
-                "probabilities": {str(k): (conf if k == val.score else round((1.0 - conf) / 4, 4)) for k in range(5)},
-            }
-        else:
-            conf = val.confidence
-            ans[q_key] = {
-                "noul": val.is_more_right_leaning,
-                "confidence": conf,
-                "probabilities": {},
+                "confidence": val.confidence,
             }
     return ans, usage
 
-def _local_api_inference(state : str, questions : dict, client) -> dict:
-    ans = {}
-    usage = {"prompt_tokens": 0, "completion_tokens": 0}
-
-    for q_key, q_data in questions.items():
-        # local Jev needs the scoring criteria baked into the question text if we aren't using "choice"
-        criteria_text = "\n".join(q_data.get("criteria", []))
-        full_question = f"{q_data['instructions']}\n{criteria_text}".strip()
-
-        payload = {
-            "kind": q_data["type"],
-            "state": state,
-            "question": full_question
-        }
-
-        resp = client.post("/decide", json=payload)
-        resp.raise_for_status()
-        res_data = resp.json()
-
-        if "usage" in res_data:
-            usage["prompt_tokens"] += res_data["usage"].get("prompt_tokens", 0)
-            usage["completion_tokens"] += res_data["usage"].get("completion_tokens", 0)
-
-        probs_dict = dict(zip(res_data["options"], res_data["probabilities"]))
-        confidence = max(res_data["probabilities"])
-
-        if q_data["type"] == "score":
-            ans[q_key] = {
-                "score": res_data.get("score", sum(i * p for i, p in enumerate(res_data["probabilities"]))),
-                "confidence": confidence,
-                "probabilities": probs_dict
-            }
-        elif q_data["type"] == "noul":
-            ans[q_key] = {
-                "noul": res_data.get("choice") == "true",
-                "confidence": confidence,
-                "probabilities": probs_dict  
-            }
-
-    return ans, usage 
-
-def _remote_api_inference(state : str, questions : dict, client) -> dict:
-    payload = {
-        "model": DECISION_MODEL,
-        "state": state,
-        "questions": questions,
-    }
-    resp = client.post("/decisions", json=payload)
-    resp.raise_for_status()
-    res_data = resp.json()
-    return res_data.get("answers"), res_data.get("usage")
-
 def create_decision_client(model: str = DECISION_MODEL, num_workers: int | None = None):
-    if "jev" in model.lower():
-        if LOCAL_SERVER:
-            pool_size = max(256, num_workers or NUM_WORKERS_DECISION)
-            limits = httpx.Limits(
-                max_connections=pool_size,
-                max_keepalive_connections=pool_size,
-            )
-            return httpx.Client(
-                base_url="http://localhost:8000/v1",
-                headers={"Authorization": "Bearer EMPTY"},
-                timeout=300.0,
-                limits=limits,
-            )
-        else:
-            return httpx.Client(
-                base_url="https://openrouter.ai/api/alpha",
-                headers={"Authorization": f"Bearer {os.getenv('OPENROUTER_API_KEY')}"},
-                timeout=30.0,
-            )
     return create_context_client(num_workers=num_workers)
+
+def _format_video_block(label: str, video: dict, analysis: VideoAnalysis | None) -> str:
+    lines = [
+        f"[{label}]",
+        f"Channel: {video['channel']}",
+        f"Channel Description: {video.get('channel_description', '')}",
+        f"Title: {video['title']}",
+        f"Description: {video.get('description', '')}",
+        f"Tags: {video.get('tags', '')}",
+    ]
+    if analysis:
+        lines.append(f"Analysis: {analysis.model_dump_json()}")
+    return "\n".join(lines)
 
 @teacher_retry
 def score_pair(pair: tuple, client, questions = Q_ALIGNMENT, model: str = DECISION_MODEL):
-    (video_a, analysis_a), (video_b, analysis_b) = pair
-
-    state = f"""
-    [VIDEO A]
-    Channel: {video_a['channel']}
-    Title: {video_a['title']}
-    {f'Analysis: {analysis_a.model_dump_json()}' if analysis_a else ''}
-
-    [VIDEO B]
-    Channel: {video_b['channel']}
-    Title: {video_b['title']}
-    {f'Analysis: {analysis_b.model_dump_json()}' if analysis_b else ''}
-    """
-
-    if "jev" in model.lower():
-        if LOCAL_SERVER:
-            ans, usage = _local_api_inference(state, questions, client)
-        else:
-            ans, usage = _remote_api_inference(state, questions, client)
+    if questions == Q_ABSOLUTE:
+        (video_a, analysis_a), _ = pair
+        video_b = None
+        state = _format_video_block("VIDEO", video_a, analysis_a)
     else:
-        ans, usage = _chat_api_inference(state, questions, client, model=model)
+        (video_a, analysis_a), (video_b, analysis_b) = pair
+        state = (
+            _format_video_block("VIDEO A", video_a, analysis_a)
+            + "\n\n"
+            + _format_video_block("VIDEO B", video_b, analysis_b)
+        )
+
+    ask_right = True
+    if questions == Q_RANKING and video_b is not None:
+        pair_key = f"{video_a.get('id', video_a['title'])}_{video_b.get('id', video_b['title'])}"
+        ask_right = (zlib.crc32(pair_key.encode()) % 2) == 0
+
+    ans, usage = _chat_api_inference(state, questions, client, model=model, ask_right=ask_right)
 
     output = {
         "id_a": video_a.get("id"),
-        "id_b": video_b.get("id"),
+        "id_b": video_b.get("id") if video_b else None,
         "channel_a": video_a.get("channel"),
-        "channel_b": video_b.get("channel"),
+        "channel_b": video_b.get("channel") if video_b else None,
         "title_a": video_a["title"],
-        "title_b": video_b["title"],
+        "title_b": video_b["title"] if video_b else None,
         "slant_a": video_a.get("slant"),
-        "slant_b": video_b.get("slant"),
+        "slant_b": video_b.get("slant") if video_b else None,
     }
 
     if questions == Q_ALIGNMENT or questions == Q_ABSOLUTE:
         for q in ans.keys():
-            output[q] = round((ans[q]["score"] - 2.0) / 2.0, 4)
+            output[q] = round(float(ans[q]["score"]), 4)
             output[f"{q}_confidence"] = round(ans[q].get("confidence", 0.0), 4)
-            output[f"{q}_probabilities"] = _extract_probs(ans[q])      
 
     if questions == Q_RANKING:
         for q in ans.keys():
             output[q] = ans[q]["noul"]
             output[f"{q}_confidence"] = round(ans[q].get("confidence", 0.0), 4)
-            output[f"{q}_probabilities"] = _extract_probs(ans[q])
 
     if usage:
         output.update({
-            "cost": round(float(usage.get("cost", 0.0)), 6),
+            "prompt_tokens": usage.get("prompt_tokens"),
+            "completion_tokens": usage.get("completion_tokens"),
         })
 
     return output

@@ -12,8 +12,6 @@ load_dotenv(ROOT / ".env", override=True)
 LOCAL_SERVER = True
 
 D_MODELS = Literal[
-    "typesafe/jev-1.14",
-    "autotrust/JEV-27B",
     "gpt-4o-mini",
     "Qwen/Qwen3-8B",
     "Qwen/Qwen3.8-Flash-Next",

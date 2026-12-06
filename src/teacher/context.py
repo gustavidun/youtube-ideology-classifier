@@ -91,6 +91,7 @@ def query_model(
 def analyze_video(video_data: dict, client: OpenAI, model: str = CONTEXT_MODEL):
     user_prompt = f"""
     Channel: {video_data['channel']}
+    Channel Description: {video_data.get('channel_description', '')}
     Title: {video_data['title']}
     Description: {video_data['description']}
     Tags: {video_data['tags']}
@@ -106,6 +107,9 @@ def analyze_video(video_data: dict, client: OpenAI, model: str = CONTEXT_MODEL):
         "id": video_data.get("id"),
         "title": video_data["title"],
         "channel": video_data["channel"],
+        "channel_description": video_data.get("channel_description"),
+        "description": video_data.get("description"),
+        "tags": video_data.get("tags"),
         "slant": video_data.get("slant"),
         "political_saliency": analysis.political_saliency,
         "analysis_json": analysis.model_dump_json(),
