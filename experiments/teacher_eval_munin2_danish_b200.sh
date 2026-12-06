@@ -4,7 +4,7 @@ set -euo pipefail
 TEST_ID="danish"
 HUMAN_METADATA="data/human_labels/danish.parquet"
 NUM_WORKERS=192
-TP_SIZE="${TP_SIZE:-8}"
+TP_SIZE="${TP_SIZE:-2}"
 REASONING=false
 VLLM_PID=""
 
