@@ -1,0 +1,21 @@
+Model,Class,precision,recall,f1-score,support
+deepseek-v4.1-flash-fp8,False,0.949,0.5962,0.7323,156
+deepseek-v4.1-flash-fp8,True,0.7766,0.9777,0.8656,224
+deepseek-v4.1-flash-fp8,accuracy,,,0.8211,380
+deepseek-v4.1-flash-fp8,macro avg,0.8628,0.7869,0.7989,380
+deepseek-v4.1-flash-fp8,weighted avg,0.8474,0.8211,0.8109,380
+glm-5.3-flash-nvfp4,False,0.96,0.6154,0.75,156
+glm-5.3-flash-nvfp4,True,0.7857,0.9821,0.873,224
+glm-5.3-flash-nvfp4,accuracy,,,0.8316,380
+glm-5.3-flash-nvfp4,macro avg,0.8729,0.7988,0.8115,380
+glm-5.3-flash-nvfp4,weighted avg,0.8573,0.8316,0.8225,380
+mistral-small-4-fp8,False,0.8516,0.6987,0.7676,156
+mistral-small-4-fp8,True,0.8135,0.9152,0.8613,224
+mistral-small-4-fp8,accuracy,,,0.8263,380
+mistral-small-4-fp8,macro avg,0.8325,0.8069,0.8145,380
+mistral-small-4-fp8,weighted avg,0.8291,0.8263,0.8229,380
+qwen3.8-flash-next-fp8,False,0.9877,0.5128,0.6751,156
+qwen3.8-flash-next-fp8,True,0.7458,0.9955,0.8528,224
+qwen3.8-flash-next-fp8,accuracy,,,0.7974,380
+qwen3.8-flash-next-fp8,macro avg,0.8667,0.7542,0.7639,380
+qwen3.8-flash-next-fp8,weighted avg,0.8451,0.7974,0.7798,380
