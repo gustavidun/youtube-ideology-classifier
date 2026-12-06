@@ -108,7 +108,7 @@ Q_ABSOLUTE = {
 }
 
 class AlignmentScoreItem(BaseModel):
-    reasoning: str = Field(description="Brief justification.")
+    reasoning: str = Field(max_length=300, description="Brief justification.")
     score: float = Field(
         ge=-1.0,
         le=1.0,
@@ -117,7 +117,7 @@ class AlignmentScoreItem(BaseModel):
     confidence: float = Field(default=1.0, ge=0.0, le=1.0)
 
 class AbsoluteScoreItem(BaseModel):
-    reasoning: str = Field(description="Brief justification.")
+    reasoning: str = Field(max_length=300, description="Brief justification.")
     score: float = Field(
         ge=-1.0,
         le=1.0,
@@ -126,7 +126,7 @@ class AbsoluteScoreItem(BaseModel):
     confidence: float = Field(default=1.0, ge=0.0, le=1.0)
 
 class RankingItem(BaseModel):
-    reasoning: str = Field(description="Brief justification.")
+    reasoning: str = Field(max_length=300, description="Brief justification.")
     choice: Literal["A", "B"] = Field(description='Which video matches the question: "A" or "B"')
     confidence: float = Field(default=1.0, ge=0.5, le=1.0)
 
