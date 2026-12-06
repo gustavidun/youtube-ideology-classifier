@@ -4,7 +4,7 @@ set -euo pipefail
 export VLLM_ENGINE_READY_TIMEOUT_S=3600
 export VLLM_USE_RUST_FRONTEND=1
 
-TEST_ID="danish"
+TEST_ID="danish_updated"
 HUMAN_METADATA="data/human_labels/danish.parquet"
 NUM_WORKERS=192
 TP_SIZE="${TP_SIZE:-4}"

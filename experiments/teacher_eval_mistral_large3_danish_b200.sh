@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-TEST_ID="danish"
+TEST_ID="danish_updated"
 HUMAN_METADATA="data/human_labels/danish.parquet"
 NUM_WORKERS=192
 FP8=false
