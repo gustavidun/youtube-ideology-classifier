@@ -74,7 +74,7 @@ MODEL_EXTRA_ARGS: dict[str, dict] = {
         "temperature": 0.7,
         "top_p": 0.80,
         "presence_penalty": 1.5,
-        "max_tokens": 2048,
+        "max_tokens": 4096,
         "extra_body": {
             "top_k": 20,
             "min_p": 0.0,
@@ -88,7 +88,7 @@ MODEL_EXTRA_ARGS: dict[str, dict] = {
         "temperature": 0.7,
         "top_p": 0.80,
         "presence_penalty": 1.5,
-        "max_tokens": 2048,
+        "max_tokens": 4096,
         "extra_body": {
             "top_k": 20,
             "min_p": 0.0,
@@ -146,7 +146,7 @@ MODEL_EXTRA_ARGS: dict[str, dict] = {
         "temperature": 0.7,
         "top_p": 0.80,
         "presence_penalty": 1.5,
-        "max_tokens": 2048,
+        "max_tokens": 4096,
         "extra_body": {
             "top_k": 20,
             "min_p": 0.0,
@@ -210,7 +210,7 @@ MODEL_EXTRA_ARGS: dict[str, dict] = {
     },
     "mistralai/Mistral-Small-4-119B-2603-NVFP4": {
         "temperature": 0.2,
-        "max_tokens": 2048,
+        "max_tokens": 4096,
         "reasoning_effort": "none",
     },
     "mistralai/Mistral-Small-4-119B-2603-NVFP4-Reasoning": {
@@ -220,7 +220,7 @@ MODEL_EXTRA_ARGS: dict[str, dict] = {
     },
     "mistralai/Mistral-Small-4-119B-2603": {
         "temperature": 0.2,
-        "max_tokens": 2048,
+        "max_tokens": 4096,
         "reasoning_effort": "none",
     },
     "mistralai/Mistral-Small-4-119B-2603-Reasoning": {
@@ -230,14 +230,14 @@ MODEL_EXTRA_ARGS: dict[str, dict] = {
     },
     "mistralai/Mistral-Large-3-675B-Instruct-2512-NVFP4": {
         "temperature": 0.2,
-        "max_tokens": 2048,
+        "max_tokens": 4096,
     },
     "mistralai/Mistral-Large-3-675B-Instruct-2512": {
         "temperature": 0.2,
-        "max_tokens": 2048,
+        "max_tokens": 4096,
     },
     "deepseek-ai/DeepSeek-V4.1-Flash-1017": {
-        "max_tokens": 2048,
+        "max_tokens": 4096,
         "extra_body": {
             "chat_template_kwargs": {
                 "enable_thinking": False,
@@ -254,7 +254,7 @@ MODEL_EXTRA_ARGS: dict[str, dict] = {
         },
     },
     "nvidia/DeepSeek-V4.1-Flash-1017-NVFP4": {
-        "max_tokens": 2048,
+        "max_tokens": 4096,
         "extra_body": {
             "chat_template_kwargs": {
                 "enable_thinking": False,
@@ -272,7 +272,7 @@ MODEL_EXTRA_ARGS: dict[str, dict] = {
     },
     "munin-2.0": {
         "temperature": 0.8,
-        "max_tokens": 2048,
+        "max_tokens": 4096,
         "extra_body": {
             "chat_template_kwargs": {
                 "enable_thinking": False,
