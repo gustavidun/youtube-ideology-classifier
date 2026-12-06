@@ -40,12 +40,10 @@ CONDITIONS = {
     "context": {
         "ranking": Q_RANKING,
         "absolute": Q_ABSOLUTE,
-        "alignment": Q_ALIGNMENT,
     },
     "no_context": {
         "ranking": Q_RANKING,
         "absolute": Q_ABSOLUTE,
-        "alignment": Q_ALIGNMENT,
     }
 }
 
