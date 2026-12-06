@@ -1,10 +1,10 @@
 Model,Method,Dimension,Context,Setup,Accuracy (%),Pairs
-qwen3.8-flash-next,Ranking (Elo),Overall,With Context,qwen3.8-flash-next  |  Ranking (Overall),66.1,59
-qwen3.8-flash-next,Ranking (Elo),Economic,With Context,qwen3.8-flash-next  |  Ranking (Economic),64.41,59
-qwen3.8-flash-next,Ranking (Elo),Cultural,With Context,qwen3.8-flash-next  |  Ranking (Cultural),71.19,59
-qwen3.8-flash-next,Ranking (Elo),Overall,No Context,qwen3.8-flash-next  |  Ranking (Overall),61.02,59
-qwen3.8-flash-next,Ranking (Elo),Economic,No Context,qwen3.8-flash-next  |  Ranking (Economic),54.24,59
-qwen3.8-flash-next,Ranking (Elo),Cultural,No Context,qwen3.8-flash-next  |  Ranking (Cultural),61.02,59
+qwen3.8-flash-next,Ranking (BT),Overall,With Context,qwen3.8-flash-next  |  Ranking (Overall),67.8,59
+qwen3.8-flash-next,Ranking (BT),Economic,With Context,qwen3.8-flash-next  |  Ranking (Economic),59.32,59
+qwen3.8-flash-next,Ranking (BT),Cultural,With Context,qwen3.8-flash-next  |  Ranking (Cultural),69.49,59
+qwen3.8-flash-next,Ranking (BT),Overall,No Context,qwen3.8-flash-next  |  Ranking (Overall),57.63,59
+qwen3.8-flash-next,Ranking (BT),Economic,No Context,qwen3.8-flash-next  |  Ranking (Economic),54.24,59
+qwen3.8-flash-next,Ranking (BT),Cultural,No Context,qwen3.8-flash-next  |  Ranking (Cultural),59.32,59
 qwen3.8-flash-next,Absolute (Direct),Overall,With Context,qwen3.8-flash-next  |  Absolute (Overall),72.88,59
 qwen3.8-flash-next,Absolute (Direct),Economic,With Context,qwen3.8-flash-next  |  Absolute (Economic),62.71,59
 qwen3.8-flash-next,Absolute (Direct),Cultural,With Context,qwen3.8-flash-next  |  Absolute (Cultural),71.19,59

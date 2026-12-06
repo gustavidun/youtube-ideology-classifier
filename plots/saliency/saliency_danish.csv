@@ -1,4 +1,29 @@
 Model,Class,precision,recall,f1-score,support
+deepseek-v4.1-flash-fp8,False,0.977,0.625,0.7623,136
+deepseek-v4.1-flash-fp8,True,0.7918,0.9898,0.8798,196
+deepseek-v4.1-flash-fp8,accuracy,,,0.8404,332
+deepseek-v4.1-flash-fp8,macro avg,0.8844,0.8074,0.8211,332
+deepseek-v4.1-flash-fp8,weighted avg,0.8677,0.8404,0.8317,332
+glm-5.3-flash-nvfp4,False,0.9639,0.5882,0.7306,136
+glm-5.3-flash-nvfp4,True,0.7751,0.9847,0.8674,196
+glm-5.3-flash-nvfp4,accuracy,,,0.8223,332
+glm-5.3-flash-nvfp4,macro avg,0.8695,0.7865,0.799,332
+glm-5.3-flash-nvfp4,weighted avg,0.8524,0.8223,0.8114,332
+mistral-small-4-fp8,False,0.8632,0.6029,0.71,136
+mistral-small-4-fp8,True,0.7722,0.9337,0.8453,196
+mistral-small-4-fp8,accuracy,,,0.7982,332
+mistral-small-4-fp8,macro avg,0.8177,0.7683,0.7776,332
+mistral-small-4-fp8,weighted avg,0.8094,0.7982,0.7898,332
+mistral-small-4-nvfp4,False,0.83,0.6103,0.7034,136
+mistral-small-4-nvfp4,True,0.7716,0.9133,0.8364,196
+mistral-small-4-nvfp4,accuracy,,,0.7892,332
+mistral-small-4-nvfp4,macro avg,0.8008,0.7618,0.7699,332
+mistral-small-4-nvfp4,weighted avg,0.7955,0.7892,0.7819,332
+qwen3.8-flash-next-fp8,False,0.971,0.4926,0.6537,136
+qwen3.8-flash-next-fp8,True,0.7376,0.9898,0.8453,196
+qwen3.8-flash-next-fp8,accuracy,,,0.7861,332
+qwen3.8-flash-next-fp8,macro avg,0.8543,0.7412,0.7495,332
+qwen3.8-flash-next-fp8,weighted avg,0.8332,0.7861,0.7668,332
 qwen3.8-flash-next-nvfp4,False,0.9859,0.5147,0.6763,136
 qwen3.8-flash-next-nvfp4,True,0.7471,0.9949,0.8534,196
 qwen3.8-flash-next-nvfp4,accuracy,,,0.7982,332

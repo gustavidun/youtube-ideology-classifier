@@ -18,8 +18,8 @@ PLOTS_DIR = ROOT / "plots"
 SALIENCY_PLOTS_DIR = PLOTS_DIR / "saliency"
 
 
-def plot_saliency(df: pd.DataFrame, test_id: str, out_plot: Path):
-    df = df.dropna(subset=["ROC-AUC"]).sort_values("ROC-AUC", ascending=False)
+def plot_saliency(df: pd.DataFrame, test_id: str, out_plot: Path, top_n: int = 10):
+    df = df.dropna(subset=["ROC-AUC"]).sort_values("ROC-AUC", ascending=False).head(top_n)
     if df.empty:
         return False
 
@@ -36,7 +36,7 @@ def plot_saliency(df: pd.DataFrame, test_id: str, out_plot: Path):
         fontweight="bold",
         pad=12,
     )
-    ax.set_xlabel("ROC-AUC (political_saliency vs. human >= 0.5)", fontweight="bold")
+    ax.set_xlabel("ROC-AUC vs. Human Labels", fontweight="bold")
     ax.set_ylabel("")
 
     labels = [
@@ -51,27 +51,29 @@ def plot_saliency(df: pd.DataFrame, test_id: str, out_plot: Path):
     return True
 
 
-def plot_ideology(df: pd.DataFrame, test_id: str, out_plot: Path):
+def plot_ideology(df: pd.DataFrame, test_id: str, out_plot: Path, top_n: int = 10):
     order = (
         df.groupby("Setup")["Accuracy (%)"]
         .max()
         .sort_values(ascending=False)
+        .head(top_n)
         .index
     )
+    plot_df = df[df["Setup"].isin(order)]
 
     fig_height = max(6, len(order) * 0.55 + 1.5)
     plt.figure(figsize=(11, fig_height))
     sns.set_theme(style="whitegrid", font_scale=1.0)
     ax = sns.barplot(
-        data=df,
+        data=plot_df,
         y="Setup",
         x="Accuracy (%)",
         hue="Context",
         order=order,
         palette={"With Context": "#2b5c8f", "No Context": "#d95f02"},
     )
-    xmin = max(0, min(48, df["Accuracy (%)"].min() - 5))
-    xmax = min(100, df["Accuracy (%)"].max() + 6)
+    xmin = max(0, min(48, plot_df["Accuracy (%)"].min() - 5))
+    xmax = min(100, plot_df["Accuracy (%)"].max() + 6)
     ax.set_xlim(xmin, xmax)
     ax.axvline(50, color="gray", linestyle="--", linewidth=0.8, alpha=0.7)
     ax.set_title(
