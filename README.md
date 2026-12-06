@@ -41,10 +41,14 @@ Define training arguments for student model in `configs` folder.
 ## Usage
 
 ### Experiments
-Bash scripts for automated reproduction of experiments are located in the `experiments` folder.
-*Note:* Experiments are configured to run on B200 GPU clusters and will likely require modification to run on other hardware.
+Bash scripts for automated reproduction of teacher evaluation experiments on the Danish test set (`danish_updated`) are located in the `experiments` folder.
+*Note:* Scripts are configured for B200 GPU clusters and may require modification on other hardware.
 
-- `experiments/teacher_eval_qwen_danish_b200.sh`: Run Qwen-Flash-Next on Danish test set for human evaluation. Default reasoning is none. Use flags `--reasoning-low` or `--reasoning-high` to control reasoning effort. Default quantization is fp4. Use `--fp8` to enable fp8 quantization. 
+- `experiments/teacher_eval_qwen_danish_b200.sh`: **Qwen3.8-Flash-Next** (TP=2). Default is NVFP4 without reasoning. Flags: `--fp8` (FP8 weights), `--reasoning-low`, `--reasoning-high`.
+- `experiments/teacher_eval_glm53_danish.sh`: **GLM-5.3-Flash** (default `TP_SIZE=4`). Default is NVFP4; reasoning is always enabled (`reasoning_effort=low`). Flags: `--fp8`.
+- `experiments/teacher_eval_mistral_small4_danish_b200.sh`: **Mistral-Small-4-119B-2603** (default `TP_SIZE=2`). Default is NVFP4 without reasoning. Flags: `--fp8`, `--reasoning`.
+- `experiments/teacher_eval_deepseek_v41_danish_b200.sh`: **DeepSeek-V4.1-Flash-1017** (default `TP_SIZE=4`). Default is NVFP4 without reasoning. Flags: `--fp8`, `--reasoning`.
+- `experiments/teacher_eval_munin2_danish_b200.sh`: **Munin-2.0** (`danish-foundation-models/munin-2.0`, FP8 per-block, default `TP_SIZE=2`). Default is without reasoning. Flags: `--reasoning`.
 
 ### Generate Benchmarks
 
@@ -53,15 +57,18 @@ make benchmark
 ```
 
 ### Supported Models
-See `teacher/__init__.py` for all supported models.
+See `src/teacher/__init__.py` for all supported model identifiers and quantization/reasoning variants.
 
-| Model | Provider |
-|---|---|
-| Qwen-Flash-Next | Local |
-| Qwen-8b | Local |
-| Jev-27b | Local |
-| Jev | Run on OpenRouter |
-| GPT-4o-mini | Run on OpenAI |
+| Model | Provider | Variants |
+|---|---|---|
+| Qwen3.8-Flash-Next | Local (vLLM) | NVFP4, FP8 (+ Reasoning / Low / High) |
+| GLM-5.3-Flash | Local (vLLM) | NVFP4, FP8 (Reasoning Low) |
+| Mistral-Small-4-119B-2603 | Local (vLLM) | NVFP4, FP8 (+ Reasoning) |
+| Mistral-Large-3-675B-Instruct-2512 | Local (vLLM) | NVFP4, FP8 |
+| DeepSeek-V4.1-Flash-1017 | Local (vLLM) | NVFP4, FP8 (+ Reasoning) |
+| Munin-2.0 | Local (vLLM) | FP8 (+ Reasoning) |
+| Qwen3-8B | Local (vLLM) | Default |
+| GPT-4o-mini | OpenAI | Default |
 
 ### Teacher Generation
 
