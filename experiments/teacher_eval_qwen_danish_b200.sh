@@ -4,7 +4,7 @@ set -euo pipefail
 export VLLM_USE_RUST_FRONTEND=1
 
 TEST_ID="danish_updated"
-HUMAN_METADATA="data/human_labels/danish.parquet"
+HUMAN_METADATA="data/human_labels/danish_updated.parquet"
 NUM_WORKERS=192
 REASONING_EFFORT=""
 FP8=false

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 TEST_ID="danish_updated"
-HUMAN_METADATA="data/human_labels/danish.parquet"
+HUMAN_METADATA="data/human_labels/danish_updated.parquet"
 NUM_WORKERS=192
 TP_SIZE="${TP_SIZE:-2}"
 REASONING=false
