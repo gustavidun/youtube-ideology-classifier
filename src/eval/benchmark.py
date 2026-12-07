@@ -5,6 +5,7 @@ Generates per-test_id ideology leaderboards in plots/ and saliency benchmarks in
 
 from pathlib import Path
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
 import seaborn as sns
 
@@ -19,31 +20,61 @@ SALIENCY_PLOTS_DIR = PLOTS_DIR / "saliency"
 
 
 def plot_saliency(df: pd.DataFrame, test_id: str, out_plot: Path, top_n: int = 10):
-    df = df.dropna(subset=["ROC-AUC"]).sort_values("ROC-AUC", ascending=False).head(top_n)
+    df = (
+        df.dropna(subset=["ROC-AUC"])
+        .sort_values("ROC-AUC", ascending=False)
+        .head(top_n)
+        .reset_index(drop=True)
+    )
     if df.empty:
         return False
 
     fig_height = max(3.5, len(df) * 0.7 + 1.5)
-    plt.figure(figsize=(11, fig_height))
+    plt.figure(figsize=(12, fig_height))
     sns.set_theme(style="whitegrid", font_scale=1.0)
-    ax = sns.barplot(data=df, y="Model", x="ROC-AUC", color="#2b5c8f")
-    xmin = max(0.0, min(0.45, df["ROC-AUC"].min() - 0.1))
-    xmax = min(1.25, df["ROC-AUC"].max() + 0.30)
+    ax = sns.barplot(data=df, y="Model", x="ROC-AUC", color="#2b5c8f", errorbar=None)
+
+    vals = df["ROC-AUC"].to_numpy()
+    ci_lows = df["ROC-AUC CI Low"].fillna(df["ROC-AUC"]).to_numpy()
+    ci_highs = df["ROC-AUC CI High"].fillna(df["ROC-AUC"]).to_numpy()
+    err_low = np.maximum(0.0, vals - ci_lows)
+    err_high = np.maximum(0.0, ci_highs - vals)
+    y_pos = np.arange(len(df))
+    ax.errorbar(
+        vals,
+        y_pos,
+        xerr=[err_low, err_high],
+        fmt="none",
+        ecolor="#1f2937",
+        elinewidth=1.2,
+        capsize=3,
+    )
+
+    xmin = max(0.0, min(0.45, ci_lows.min() - 0.08))
+    xmax = min(1.45, ci_highs.max() + 0.42)
     ax.set_xlim(xmin, xmax)
     ax.axvline(0.5, color="gray", linestyle="--", linewidth=0.8, alpha=0.7)
     ax.set_title(
-        f"Political Saliency Benchmark ({test_id}): Unique Videos",
+        f"Political Saliency Benchmark ({test_id}): Unique Videos (95% Bootstrap CI)",
         fontweight="bold",
         pad=12,
     )
     ax.set_xlabel("ROC-AUC vs. Human Labels", fontweight="bold")
     ax.set_ylabel("")
 
-    labels = [
-        f"{row['ROC-AUC']:.3f} (max F1: {row['Max Macro F1']:.3f} @ >{row['Best Thresh']:.2f})"
-        for _, row in df.iterrows()
-    ]
-    ax.bar_label(ax.containers[0], labels=labels, padding=4, fontsize=9)
+    x_pad = (xmax - xmin) * 0.012
+    for i, row in df.iterrows():
+        lo = row["ROC-AUC"] if pd.isna(row["ROC-AUC CI Low"]) else row["ROC-AUC CI Low"]
+        hi = row["ROC-AUC"] if pd.isna(row["ROC-AUC CI High"]) else row["ROC-AUC CI High"]
+        label = f"{row['ROC-AUC']:.3f} [{lo:.3f}, {hi:.3f}] (max F1: {row['Max Macro F1']:.3f} @ >{row['Best Thresh']:.2f})"
+        ax.text(
+            hi + x_pad,
+            i,
+            label,
+            va="center",
+            ha="left",
+            fontsize=8.5,
+        )
 
     plt.tight_layout()
     plt.savefig(out_plot, dpi=200)
@@ -58,11 +89,13 @@ def plot_ideology(df: pd.DataFrame, test_id: str, out_plot: Path, top_n: int = 1
         .sort_values(ascending=False)
         .head(top_n)
         .index
+        .tolist()
     )
     plot_df = df[df["Setup"].isin(order)]
+    hue_order = [h for h in ["With Context", "No Context"] if h in plot_df["Context"].unique()]
 
-    fig_height = max(6, len(order) * 0.55 + 1.5)
-    plt.figure(figsize=(11, fig_height))
+    fig_height = max(6, len(order) * 0.58 + 1.5)
+    plt.figure(figsize=(12, fig_height))
     sns.set_theme(style="whitegrid", font_scale=1.0)
     ax = sns.barplot(
         data=plot_df,
@@ -70,22 +103,56 @@ def plot_ideology(df: pd.DataFrame, test_id: str, out_plot: Path, top_n: int = 1
         x="Accuracy (%)",
         hue="Context",
         order=order,
+        hue_order=hue_order,
         palette={"With Context": "#2b5c8f", "No Context": "#d95f02"},
+        errorbar=None,
     )
-    xmin = max(0, min(48, plot_df["Accuracy (%)"].min() - 5))
-    xmax = min(100, plot_df["Accuracy (%)"].max() + 6)
+
+    ci_lookup = {
+        (row["Setup"], row["Context"]): (row["CI Low (%)"], row["CI High (%)"])
+        for _, row in plot_df.iterrows()
+    }
+    max_right = plot_df["CI High (%)"].fillna(plot_df["Accuracy (%)"]).max()
+    min_left = plot_df["CI Low (%)"].fillna(plot_df["Accuracy (%)"]).min()
+    xmin = max(0, min(48, min_left - 4))
+    xmax = min(118, max_right + 14)
     ax.set_xlim(xmin, xmax)
     ax.axvline(50, color="gray", linestyle="--", linewidth=0.8, alpha=0.7)
     ax.set_title(
-        f"Teacher Ideology Benchmark ({test_id}): Accuracy by Condition",
+        f"Teacher Ideology Benchmark ({test_id}): Accuracy by Condition (95% Bootstrap CI)",
         fontweight="bold",
         pad=12,
     )
     ax.set_xlabel("Accuracy (%) vs. Human Labels", fontweight="bold")
     ax.set_ylabel("")
 
-    for c in ax.containers:
-        ax.bar_label(c, fmt="%.1f%%", padding=3, fontsize=9)
+    x_pad = (xmax - xmin) * 0.012
+    for container, ctx in zip(ax.containers, hue_order):
+        for patch, setup in zip(container, order):
+            val = patch.get_width()
+            if np.isnan(val) or (setup, ctx) not in ci_lookup:
+                continue
+            lo, hi = ci_lookup[(setup, ctx)]
+            err_low = max(0.0, val - lo)
+            err_high = max(0.0, hi - val)
+            y_center = patch.get_y() + patch.get_height() / 2
+            ax.errorbar(
+                val,
+                y_center,
+                xerr=[[err_low], [err_high]],
+                fmt="none",
+                ecolor="#1f2937",
+                elinewidth=1.2,
+                capsize=2.5,
+            )
+            ax.text(
+                hi + x_pad,
+                y_center,
+                f"{val:.1f}% [{lo:.1f}, {hi:.1f}]",
+                va="center",
+                ha="left",
+                fontsize=8.5,
+            )
 
     plt.legend(loc="lower right", frameon=True)
     plt.tight_layout()

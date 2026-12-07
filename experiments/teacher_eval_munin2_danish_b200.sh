@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-export VLLM_USE_FLASHINFER_MOE_FP8=0
-
 TEST_ID="danish_updated"
 HUMAN_METADATA="data/human_labels/danish_updated.parquet"
 NUM_WORKERS=192
@@ -38,6 +36,7 @@ serve_and_eval() {
     --served-model-name "$served_name" \
     --trust-remote-code \
     --quantization fp8_per_block \
+    --moe-backend triton \
     --tensor-parallel-size "$TP_SIZE" \
     --enable-expert-parallel \
     --max-model-len 131072 \

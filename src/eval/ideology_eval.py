@@ -36,21 +36,42 @@ def fit_bradley_terry(df_rank: pd.DataFrame, col: str, reg: float = 0.01) -> dic
     return dict(zip(ids, theta.tolist()))
 
 
-def evaluate_scores(score_dict: dict, human_labels: pd.DataFrame) -> tuple[float, int]:
+def _bootstrap_accuracy_ci(
+    correct: np.ndarray, n_boot: int = 1000, seed: int = 42
+) -> tuple[float, float]:
+    rng = np.random.default_rng(seed)
+    n = len(correct)
+    idx = rng.integers(0, n, size=(n_boot, n))
+    boot_accs = correct[idx].mean(axis=1) * 100.0
+    ci_low, ci_high = np.percentile(boot_accs, [2.5, 97.5])
+    return round(float(ci_low), 2), round(float(ci_high), 2)
+
+
+def _eval_correct_series(score_dict: dict, human_labels: pd.DataFrame) -> pd.Series:
     df_eval = human_labels.copy()
     df_eval["human_label"] = df_eval["human_label"].replace({"bottom": "bot"})
     df_eval["top"] = df_eval["top_video_id"].map(score_dict)
     df_eval["bot"] = df_eval["bottom_video_id"].map(score_dict)
     df_eval = df_eval.dropna(subset=["top", "bot", "human_label"])
     if len(df_eval) == 0:
-        return 0.0, 0
+        return pd.Series(dtype=bool)
 
     pred_is_top = (df_eval["top"] > df_eval["bot"]) == (
         df_eval["category_name"] == "Which video is more right leaning?"
     )
     pred_label = np.where(pred_is_top, "top", "bot")
-    acc = round(accuracy_score(df_eval["human_label"], pred_label) * 100, 2)
-    return acc, len(df_eval)
+    return pd.Series(df_eval["human_label"].to_numpy() == pred_label, index=df_eval.index)
+
+
+def evaluate_scores(score_dict: dict, human_labels: pd.DataFrame) -> tuple[float, float, float, int]:
+    correct_s = _eval_correct_series(score_dict, human_labels)
+    if len(correct_s) == 0:
+        return 0.0, 0.0, 0.0, 0
+
+    correct = correct_s.astype(float).to_numpy()
+    acc = round(float(correct.mean() * 100), 2)
+    ci_low, ci_high = _bootstrap_accuracy_ci(correct)
+    return acc, ci_low, ci_high, len(correct)
 
 
 def evaluate_ideology_dir(test_dir: Path, human_labels: pd.DataFrame) -> pd.DataFrame:
@@ -71,7 +92,7 @@ def evaluate_ideology_dir(test_dir: Path, human_labels: pd.DataFrame) -> pd.Data
                 if col not in df_rank.columns:
                     continue
                 scores = fit_bradley_terry(df_rank, col)
-                acc, pairs = evaluate_scores(scores, human_labels)
+                acc, ci_low, ci_high, pairs = evaluate_scores(scores, human_labels)
                 records.append({
                     "Model": model_name,
                     "Method": "Ranking (BT)",
@@ -79,6 +100,8 @@ def evaluate_ideology_dir(test_dir: Path, human_labels: pd.DataFrame) -> pd.Data
                     "Context": "With Context" if ctx == "context" else "No Context",
                     "Setup": f"{model_name}  |  Ranking ({dim.title()})",
                     "Accuracy (%)": acc,
+                    "CI Low (%)": ci_low,
+                    "CI High (%)": ci_high,
                     "Pairs": pairs,
                 })
 
@@ -97,7 +120,7 @@ def evaluate_ideology_dir(test_dir: Path, human_labels: pd.DataFrame) -> pd.Data
                 if col not in df_abs.columns:
                     continue
                 score_dict = df_abs.groupby("id_a")[col].mean().to_dict()
-                acc, pairs = evaluate_scores(score_dict, human_labels)
+                acc, ci_low, ci_high, pairs = evaluate_scores(score_dict, human_labels)
                 records.append({
                     "Model": model_name,
                     "Method": "Absolute (Direct)",
@@ -105,6 +128,8 @@ def evaluate_ideology_dir(test_dir: Path, human_labels: pd.DataFrame) -> pd.Data
                     "Context": "With Context" if ctx == "context" else "No Context",
                     "Setup": f"{model_name}  |  Absolute ({dim})",
                     "Accuracy (%)": acc,
+                    "CI Low (%)": ci_low,
+                    "CI High (%)": ci_high,
                     "Pairs": pairs,
                 })
 

@@ -283,7 +283,27 @@ def generate_pairs(videos : list[dict], pairs_per_video = PAIRS_PER_VIDEO) -> li
         for pair in itertools.pairwise(random.sample(videos, len(videos)))
     ]    
 
-def score_pairs(pairs : list[tuple[dict, dict|None]], dest: Path, client, questions=Q_ALIGNMENT, model: str = DECISION_MODEL, num_workers: int | None = None):
+def score_pairs(
+    pairs: list[tuple[dict, dict | None]],
+    dest: Path,
+    client,
+    questions=Q_ALIGNMENT,
+    model: str = DECISION_MODEL,
+    num_workers: int | None = None,
+    salience_threshold: float = 0.0,
+):
+    if salience_threshold > 0.0:
+        def _passes(item) -> bool:
+            if item is None:
+                return True
+            video, analysis = item
+            sal = video.get("political_saliency")
+            if sal is None and analysis is not None:
+                sal = analysis.political_saliency
+            return sal is None or sal >= salience_threshold
+
+        pairs = [p for p in pairs if _passes(p[0]) and _passes(p[1])]
+
     workers = num_workers if num_workers is not None else NUM_WORKERS_DECISION
     df_pairs = pl.read_parquet(dest) if dest.exists() else pl.DataFrame()
     start_idx = len(df_pairs)

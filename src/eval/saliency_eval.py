@@ -9,6 +9,24 @@ from sklearn.metrics import classification_report, f1_score, roc_auc_score
 from src.eval import format_model_name
 
 
+def _bootstrap_roc_auc_ci(
+    y_true: np.ndarray, scores: np.ndarray, n_boot: int = 1000, seed: int = 42
+) -> tuple[float, float]:
+    rng = np.random.default_rng(seed)
+    n = len(y_true)
+    aucs = []
+    for _ in range(n_boot):
+        idx = rng.integers(0, n, size=n)
+        yt = y_true[idx]
+        if yt.min() == yt.max():
+            continue
+        aucs.append(roc_auc_score(yt, scores[idx]))
+    if len(aucs) < 2:
+        return np.nan, np.nan
+    ci_low, ci_high = np.percentile(aucs, [2.5, 97.5])
+    return round(float(ci_low), 4), round(float(ci_high), 4)
+
+
 def evaluate_saliency(saliency_map: dict, human_labels: pd.DataFrame):
     if not {"is_political_top", "is_political_bottom"}.issubset(human_labels.columns):
         return None
@@ -36,11 +54,12 @@ def evaluate_saliency(saliency_map: dict, human_labels: pd.DataFrame):
 
     y_true = pol_df["human_saliency"] >= 0.5
     scores = pol_df["saliency"]
-    roc_auc = (
-        round(float(roc_auc_score(y_true, scores)), 4)
-        if y_true.nunique() > 1
-        else np.nan
-    )
+    if y_true.nunique() > 1:
+        roc_auc = round(float(roc_auc_score(y_true, scores)), 4)
+        ci_low, ci_high = _bootstrap_roc_auc_ci(y_true.to_numpy(), scores.to_numpy())
+    else:
+        roc_auc = np.nan
+        ci_low, ci_high = np.nan, np.nan
     thresholds = [-1.0] + sorted(scores.unique().tolist())
     best_f1, best_thresh = max(
         ((f1_score(y_true, scores > t, average="macro", zero_division=0), t) for t in thresholds),
@@ -68,7 +87,7 @@ def evaluate_saliency(saliency_map: dict, human_labels: pd.DataFrame):
                 "f1-score": round(float(vals), 4),
                 "support": len(pol_df),
             })
-    return roc_auc, best_f1, best_thresh, report_rows
+    return roc_auc, ci_low, ci_high, best_f1, best_thresh, report_rows
 
 
 def evaluate_saliency_dir(
@@ -89,11 +108,13 @@ def evaluate_saliency_dir(
         res = evaluate_saliency(saliency_map, human_labels)
         if res is None:
             continue
-        roc_auc, best_f1, best_thresh, report_rows = res
+        roc_auc, ci_low, ci_high, best_f1, best_thresh, report_rows = res
         model_name = format_model_name(m_dir.name)
         plot_records.append({
             "Model": model_name,
             "ROC-AUC": roc_auc,
+            "ROC-AUC CI Low": ci_low,
+            "ROC-AUC CI High": ci_high,
             "Max Macro F1": best_f1,
             "Best Thresh": best_thresh,
         })
