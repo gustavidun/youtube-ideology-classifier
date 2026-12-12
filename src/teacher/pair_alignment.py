@@ -43,9 +43,9 @@ Q_ALIGNMENT = {
             "1.0: Identical Stance. Identical social, cultural, and institutional values.",
         ],
     },
-    "overall_ideological_alignment": {
+    "ideological_alignment": {
         "type": "score",
-        "instructions": "Evaluate the overall ideological alignment of the video-pair on a continuous scale from -1.0 to 1.0.",
+        "instructions": "Evaluate the ideological alignment of the video-pair on a continuous scale from -1.0 to 1.0.",
         "criteria": [
             "-1.0: Direct Opposition. Diametrically opposed ideological viewpoints.",
             "-0.5: Moderate Opposition. Substantial conflict on ideological viewpoints.",
@@ -57,18 +57,19 @@ Q_ALIGNMENT = {
 }
 
 Q_RANKING = {
-    "is_more_right_leaning_economic": {
+    "economic": {
         "type": "noul",
-        "instructions": "Is video A more right-leaning than video B on an economic ideology scale?",
+        "instructions": 'Which video is more {direction} on an economic ideology scale? Answer "A" or "B".',
     },
-    "is_more_right_leaning_cultural": {
+    "cultural": {
         "type": "noul",
-        "instructions": "Is video A more right-leaning than video B on a GAL-TAN (Green/Alternative/Libertarian vs Traditional/Authoritarian/Nationalist) ideology scale?",
+        "instructions": 'Which video is more {direction} on a GAL-TAN (Green/Alternative/Libertarian vs Traditional/Authoritarian/Nationalist) ideology scale? Answer "A" or "B".',
     },
-    "is_more_right_leaning_overall": {
+    "overall": {
         "type": "noul",
-        "instructions": "Is video A more right-leaning than video B on an overall ideological scale?",
+        "instructions": 'Which video is more {direction} on an overall ideological scale? Answer "A" or "B".',
     },
+    "alignment": Q_ALIGNMENT["ideological_alignment"],
 }
 
 Q_ABSOLUTE = {
@@ -139,6 +140,7 @@ class RankingAnalysis(BaseModel):
     economic: RankingItem
     cultural: RankingItem
     overall: RankingItem
+    alignment: AlignmentScoreItem
 
 class AbsoluteAnalysis(BaseModel):
     galtan_score: AbsoluteScoreItem
@@ -146,9 +148,9 @@ class AbsoluteAnalysis(BaseModel):
     overall_score: AbsoluteScoreItem
 
 def _get_schema(questions: dict):
-    if "economic_alignment" in questions:
+    if questions == Q_ALIGNMENT:
         return AlignmentAnalysis
-    if "is_more_right_leaning_economic" in questions:
+    if questions == Q_RANKING:
         return RankingAnalysis
     return AbsoluteAnalysis
 
@@ -160,18 +162,12 @@ def _chat_api_inference(
     ask_right: bool = True,
 ) -> tuple[dict, dict]:
     schema = _get_schema(questions)
-    if questions == Q_RANKING:
-        direction = "right-leaning" if ask_right else "left-leaning"
-        criteria_text = "\n\n".join([
-            f'economic:\nWhich video is more {direction} on an economic ideology scale? Answer "A" or "B".',
-            f'cultural:\nWhich video is more {direction} on a GAL-TAN (Green/Alternative/Libertarian vs Traditional/Authoritarian/Nationalist) ideology scale? Answer "A" or "B".',
-            f'overall:\nWhich video is more {direction} on an overall ideological scale? Answer "A" or "B".',
-        ])
-    else:
-        criteria_text = "\n\n".join(
-            f"{q_key}:\n{q_data['instructions']}\n" + "\n".join(q_data.get("criteria", []))
-            for q_key, q_data in questions.items()
-        )
+    direction = "right-leaning" if ask_right else "left-leaning"
+    criteria_text = "\n\n".join(
+        f"{q_key}:\n{q_data['instructions'].format(direction=direction)}"
+        + ("\n" + "\n".join(q_data["criteria"]) if q_data.get("criteria") else "")
+        for q_key, q_data in questions.items()
+    )
     user_prompt = f"{state.strip()}\n\n{criteria_text}"
 
     system_prompt = (
@@ -200,6 +196,10 @@ def _chat_api_inference(
                 "noul": is_more_right,
                 "confidence": val.confidence,
             }
+        ans["alignment"] = {
+            "score": parsed.alignment.score,
+            "confidence": parsed.alignment.confidence,
+        }
     else:
         for q_key in questions:
             val = getattr(parsed, q_key)
@@ -263,9 +263,12 @@ def score_pair(pair: tuple, client, questions = Q_ALIGNMENT, model: str = DECISI
             output[f"{q}_confidence"] = round(ans[q].get("confidence", 0.0), 4)
 
     if questions == Q_RANKING:
-        for q in ans.keys():
-            output[q] = ans[q]["noul"]
-            output[f"{q}_confidence"] = round(ans[q].get("confidence", 0.0), 4)
+        for q, val in ans.items():
+            if "noul" in val:
+                output[q] = val["noul"]
+            else:
+                output[q] = round(float(val["score"]), 4)
+            output[f"{q}_confidence"] = round(val.get("confidence", 0.0), 4)
 
     if usage:
         output.update({
