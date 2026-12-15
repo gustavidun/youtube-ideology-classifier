@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-CONFIG="${CONFIG:-configs/bge_m3_bradley_terry.yaml}"
+CONFIGS=(
+  "configs/bge_m3_bradley_terry.yaml"
+  "configs/bge_m3_bradley_terry_no_align.yaml"
+)
 SPLIT_DIR="${SPLIT_DIR:-data/out/splits/danish_updated}"
 FORCE_WRANGLE=false
 
@@ -24,5 +27,7 @@ if [ "$FORCE_WRANGLE" = true ] || [ ! -f "${SPLIT_DIR}/train/overall_ranked.parq
   .venv/bin/python -m src.wrangle --split_dir "$SPLIT_DIR"
 fi
 
-echo "Starting training with ${CONFIG} on GPU ${CUDA_VISIBLE_DEVICES}..."
-.venv/bin/python -m src.model --path "$CONFIG"
+for cfg in "${CONFIGS[@]}"; do
+  echo "Starting training with ${cfg} on GPU ${CUDA_VISIBLE_DEVICES}..."
+  .venv/bin/python -m src.model --path "$cfg"
+done
