@@ -19,10 +19,8 @@ training_args:
   multi_dataset_batch_sampler: "round_robin"
   eval_strategy: "steps"
   eval_steps: 2000
-  save_strategy: "steps"
-  save_steps: 2000
-  save_total_limit: 2
-  load_best_model_at_end: true
+  save_strategy: "no"
+  load_best_model_at_end: false
   bf16: true
   dataloader_num_workers: 8
   dataloader_prefetch_factor: 4

@@ -4,6 +4,7 @@ set -euo pipefail
 CONFIGS=(
   "configs/bge_m3_bradley_terry.yaml"
   "configs/bge_m3_bradley_terry_no_align.yaml"
+  "configs/bge_m3_bradley_terry_cultural.yaml"
 )
 SPLIT_DIR="${SPLIT_DIR:-data/out/splits/danish_updated}"
 FORCE_WRANGLE=false
