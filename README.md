@@ -20,7 +20,7 @@ The following environment variables must be set in `.env` located in the project
 - `OPENROUTER_API_KEY`: API key for OpenRouter (optional, for running jev).
 
 ### 2. Fetch Data
-All data files required to run the pipeline are available on [Hugging Face](https://huggingface.co/datasets/gustavidun/youtube-ideology-classifier-data)
+All data files required to run the pipeline are available on [Hugging Face](https://huggingface.co/datasets/gustavidun/yt-ideology-classifier-data)
 If running on ucloud, set `ucloud_init.sh` as initialization file to automatically download/sync on job startup.
 
 ```bash
