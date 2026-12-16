@@ -1,12 +1,10 @@
 """Ideology pairwise (Bradley-Terry) and absolute evaluation against human labels."""
 
 from pathlib import Path
+import choix
 import numpy as np
 import pandas as pd
-import polars as pl
-from scipy.optimize import minimize
-from scipy.special import expit
-from sklearn.metrics import accuracy_score
+from scipy.stats import bootstrap
 
 from src.eval import format_model_name
 
@@ -17,61 +15,28 @@ def fit_bradley_terry(df_rank: pd.DataFrame, col: str, reg: float = 0.01) -> dic
     if df_valid.empty:
         return {}
 
-    ids = pd.Index(pd.concat([df_valid["id_a"], df_valid["id_b"]]).astype(str).unique())
-    idx_a = ids.get_indexer(df_valid["id_a"].astype(str))
-    idx_b = ids.get_indexer(df_valid["id_b"].astype(str))
-    y = df_valid[col].astype(float).to_numpy()
-
-    def loss_and_grad(theta: np.ndarray) -> tuple[float, np.ndarray]:
-        diff = theta[idx_a] - theta[idx_b]
-        loss = float(np.sum(np.logaddexp(0.0, diff) - y * diff) + 0.5 * reg * np.dot(theta, theta))
-        resid = expit(diff) - y
-        grad = reg * theta
-        np.add.at(grad, idx_a, resid)
-        np.add.at(grad, idx_b, -resid)
-        return loss, grad
-
-    res = minimize(loss_and_grad, np.zeros(len(ids)), jac=True, method="L-BFGS-B")
-    theta = res.x - res.x.mean()
-    return dict(zip(ids, theta.tolist()))
+    ids = pd.Index(pd.concat([df_valid["id_a"], df_valid["id_b"]]).unique())
+    idx_a, idx_b = ids.get_indexer(df_valid["id_a"]), ids.get_indexer(df_valid["id_b"])
+    pairs = [(a, b) if w else (b, a) for a, b, w in zip(idx_a, idx_b, df_valid[col])]
+    theta = choix.opt_pairwise(len(ids), pairs, alpha=reg)
+    return dict(zip(ids, theta))
 
 
-def _bootstrap_accuracy_ci(
-    correct: np.ndarray, n_boot: int = 1000, seed: int = 42
-) -> tuple[float, float]:
-    rng = np.random.default_rng(seed)
-    n = len(correct)
-    idx = rng.integers(0, n, size=(n_boot, n))
-    boot_accs = correct[idx].mean(axis=1) * 100.0
-    ci_low, ci_high = np.percentile(boot_accs, [2.5, 97.5])
-    return round(float(ci_low), 2), round(float(ci_high), 2)
-
-
-def _eval_correct_series(score_dict: dict, human_labels: pd.DataFrame) -> pd.Series:
-    df_eval = human_labels.copy()
-    df_eval["human_label"] = df_eval["human_label"].replace({"bottom": "bot"})
-    df_eval["top"] = df_eval["top_video_id"].map(score_dict)
-    df_eval["bot"] = df_eval["bottom_video_id"].map(score_dict)
-    df_eval = df_eval.dropna(subset=["top", "bot", "human_label"])
-    if len(df_eval) == 0:
-        return pd.Series(dtype=bool)
+def evaluate_scores(score_dict: dict, human_labels: pd.DataFrame) -> tuple[float, float, float, int]:
+    df_eval = human_labels.assign(
+        human_label=human_labels["human_label"].replace({"bottom": "bot"}),
+        top=human_labels["top_video_id"].map(score_dict),
+        bot=human_labels["bottom_video_id"].map(score_dict),
+    ).dropna(subset=["top", "bot", "human_label"])
+    if df_eval.empty:
+        return 0.0, 0.0, 0.0, 0
 
     pred_is_top = (df_eval["top"] > df_eval["bot"]) == (
         df_eval["category_name"] == "Which video is more right leaning?"
     )
-    pred_label = np.where(pred_is_top, "top", "bot")
-    return pd.Series(df_eval["human_label"].to_numpy() == pred_label, index=df_eval.index)
-
-
-def evaluate_scores(score_dict: dict, human_labels: pd.DataFrame) -> tuple[float, float, float, int]:
-    correct_s = _eval_correct_series(score_dict, human_labels)
-    if len(correct_s) == 0:
-        return 0.0, 0.0, 0.0, 0
-
-    correct = correct_s.astype(float).to_numpy()
-    acc = round(float(correct.mean() * 100), 2)
-    ci_low, ci_high = _bootstrap_accuracy_ci(correct)
-    return acc, ci_low, ci_high, len(correct)
+    correct = (df_eval["human_label"] == np.where(pred_is_top, "top", "bot")).to_numpy(dtype=float)
+    ci = bootstrap((correct,), np.mean, n_resamples=1000, method="percentile", random_state=42).confidence_interval
+    return round(correct.mean() * 100, 2), round(ci.low * 100, 2), round(ci.high * 100, 2), len(correct)
 
 
 def evaluate_ideology_dir(test_dir: Path, human_labels: pd.DataFrame) -> pd.DataFrame:
@@ -86,7 +51,7 @@ def evaluate_ideology_dir(test_dir: Path, human_labels: pd.DataFrame) -> pd.Data
             p = m_dir / f"{ctx}_ranking.parquet"
             if not p.exists():
                 continue
-            df_rank = pl.read_parquet(p).to_pandas()
+            df_rank = pd.read_parquet(p)
             for dim in ["overall", "economic", "cultural"]:
                 col = f"is_more_right_leaning_{dim}"
                 if col not in df_rank.columns:
@@ -110,7 +75,7 @@ def evaluate_ideology_dir(test_dir: Path, human_labels: pd.DataFrame) -> pd.Data
             p = m_dir / f"{ctx}_absolute.parquet"
             if not p.exists():
                 continue
-            df_abs = pl.read_parquet(p).to_pandas()
+            df_abs = pd.read_parquet(p)
             dims = [
                 ("Overall", "overall_score"),
                 ("Economic", "economic_score"),

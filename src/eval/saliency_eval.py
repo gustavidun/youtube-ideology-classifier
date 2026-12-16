@@ -3,33 +3,50 @@
 from pathlib import Path
 import numpy as np
 import pandas as pd
-import polars as pl
-from sklearn.metrics import classification_report, f1_score, roc_auc_score
+from scipy.stats import bootstrap
+from sklearn.base import BaseEstimator, ClassifierMixin
+from sklearn.metrics import classification_report, roc_auc_score
+from sklearn.model_selection import StratifiedKFold, TunedThresholdClassifierCV, cross_val_predict
 
 from src.eval import format_model_name
+
+
+class _ScoreClassifier(ClassifierMixin, BaseEstimator):
+    """Pass-through classifier for precomputed continuous scores."""
+
+    def fit(self, X, y):
+        self.classes_ = np.unique(y)
+        return self
+
+    def decision_function(self, X):
+        return np.asarray(X).ravel()
 
 
 def _bootstrap_roc_auc_ci(
     y_true: np.ndarray, scores: np.ndarray, n_boot: int = 1000, seed: int = 42
 ) -> tuple[float, float]:
-    rng = np.random.default_rng(seed)
-    n = len(y_true)
-    aucs = []
-    for _ in range(n_boot):
-        idx = rng.integers(0, n, size=n)
-        yt = y_true[idx]
-        if yt.min() == yt.max():
-            continue
-        aucs.append(roc_auc_score(yt, scores[idx]))
-    if len(aucs) < 2:
-        return np.nan, np.nan
-    ci_low, ci_high = np.percentile(aucs, [2.5, 97.5])
-    return round(float(ci_low), 4), round(float(ci_high), 4)
+    res = bootstrap(
+        (y_true, scores),
+        lambda yt, sc: roc_auc_score(yt, sc) if yt.min() != yt.max() else np.nan,
+        paired=True,
+        vectorized=False,
+        n_resamples=n_boot,
+        method="percentile",
+        random_state=seed,
+    )
+    return round(res.confidence_interval.low, 4), round(res.confidence_interval.high, 4)
 
 
-def evaluate_saliency(saliency_map: dict, human_labels: pd.DataFrame):
+def evaluate_saliency(
+    saliency_map: dict,
+    human_labels: pd.DataFrame,
+    exclude_coders: tuple[str, ...] = ("Mariam",),
+):
     if not {"is_political_top", "is_political_bottom"}.issubset(human_labels.columns):
         return None
+
+    if exclude_coders and "coder_id" in human_labels.columns:
+        human_labels = human_labels[~human_labels["coder_id"].isin(exclude_coders)]
 
     pol_df = pd.concat(
         [
@@ -52,41 +69,32 @@ def evaluate_saliency(saliency_map: dict, human_labels: pd.DataFrame):
     if len(pol_df) == 0:
         return None
 
-    y_true = pol_df["human_saliency"] >= 0.5
-    scores = pol_df["saliency"]
-    if y_true.nunique() > 1:
-        roc_auc = round(float(roc_auc_score(y_true, scores)), 4)
-        ci_low, ci_high = _bootstrap_roc_auc_ci(y_true.to_numpy(), scores.to_numpy())
+    y_true = (pol_df["human_saliency"] >= 0.5).to_numpy()
+    scores = pol_df["saliency"].to_numpy()
+    if len(np.unique(y_true)) > 1:
+        roc_auc = round(roc_auc_score(y_true, scores), 4)
+        ci_low, ci_high = _bootstrap_roc_auc_ci(y_true, scores)
+        X = scores.reshape(-1, 1)
+        n_splits = min(5, int(np.bincount(y_true).min()))
+        cv = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=42)
+        tuned = TunedThresholdClassifierCV(
+            _ScoreClassifier(), scoring="f1_macro", thresholds=np.unique(scores), cv=cv, random_state=42
+        )
+        tuned.fit(X, y_true)
+        best_f1 = round(tuned.best_score_, 4)
+        best_thresh = round(tuned.best_threshold_, 4)
+        y_pred = cross_val_predict(tuned, X, y_true, cv=cv)
     else:
-        roc_auc = np.nan
-        ci_low, ci_high = np.nan, np.nan
-    thresholds = [-1.0] + sorted(scores.unique().tolist())
-    best_f1, best_thresh = max(
-        ((f1_score(y_true, scores > t, average="macro", zero_division=0), t) for t in thresholds),
-        key=lambda x: x[0],
-    )
-    best_f1 = round(float(best_f1), 4)
+        roc_auc, ci_low, ci_high = np.nan, np.nan, np.nan
+        best_f1, best_thresh = np.nan, np.nan
+        y_pred = scores > 0
 
-    y_pred = scores > 0
     report = classification_report(y_true, y_pred, output_dict=True, zero_division=0)
-    report_rows = []
-    for label, vals in report.items():
-        if isinstance(vals, dict):
-            report_rows.append({
-                "Class": label,
-                "precision": round(vals["precision"], 4),
-                "recall": round(vals["recall"], 4),
-                "f1-score": round(vals["f1-score"], 4),
-                "support": int(vals["support"]),
-            })
-        else:
-            report_rows.append({
-                "Class": label,
-                "precision": np.nan,
-                "recall": np.nan,
-                "f1-score": round(float(vals), 4),
-                "support": len(pol_df),
-            })
+    report_df = pd.DataFrame(report).T.round(4)
+    if "accuracy" in report_df.index:
+        report_df.loc["accuracy", ["precision", "recall", "support"]] = [np.nan, np.nan, len(pol_df)]
+    report_df["support"] = report_df["support"].astype(int)
+    report_rows = report_df.reset_index(names="Class").to_dict("records")
     return roc_auc, ci_low, ci_high, best_f1, best_thresh, report_rows
 
 
@@ -101,7 +109,7 @@ def evaluate_saliency_dir(
         ctx_path = m_dir / "human_metadata_with_context.parquet"
         if not ctx_path.exists():
             continue
-        df_ctx = pl.read_parquet(ctx_path).to_pandas()
+        df_ctx = pd.read_parquet(ctx_path)
         if "id" not in df_ctx.columns or "political_saliency" not in df_ctx.columns:
             continue
         saliency_map = df_ctx.set_index("id")["political_saliency"].to_dict()
@@ -115,7 +123,7 @@ def evaluate_saliency_dir(
             "ROC-AUC": roc_auc,
             "ROC-AUC CI Low": ci_low,
             "ROC-AUC CI High": ci_high,
-            "Max Macro F1": best_f1,
+            "CV Macro F1": best_f1,
             "Best Thresh": best_thresh,
         })
         for row in report_rows:
