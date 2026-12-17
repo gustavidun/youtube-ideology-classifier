@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-cd "${SCRIPT_DIR}/../.."
-source "${SCRIPT_DIR}/../ucloud_init.sh"
+cd /work
+source youtube-ideology-classifier/ucloud_init.sh
 
 CONFIGS=(
   "configs/bge_m3_bradley_terry.yaml"
