@@ -115,6 +115,7 @@ def train():
     trainer.train()
 
     model.save_pretrained(out_dir)
+    trainer.state.save_to_json(str(Path(out_dir) / "trainer_state.json"))
     linear_heads = {k: fn.head.state_dict() for k, fn in loss_functions.items() if hasattr(fn, "head")}
     if linear_heads:
         torch.save(linear_heads, Path(out_dir) / "linear_heads.pt")

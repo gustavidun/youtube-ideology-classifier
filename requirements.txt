@@ -16,6 +16,7 @@ pandas
 pyarrow
 pyyaml
 scikit-learn
+choix
 elo-rating
 matplotlib
 seaborn
