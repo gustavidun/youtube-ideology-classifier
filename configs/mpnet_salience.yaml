@@ -1,6 +1,7 @@
 model_name: "sentence-transformers/paraphrase-multilingual-mpnet-base-v2"
 max_seq_length: 512
 split_dir: "data/out/splits/danish_updated"
+threshold: 0.1
 
 training_args:
   output_dir: "models/mpnet-salience"

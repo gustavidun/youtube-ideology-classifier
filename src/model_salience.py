@@ -1,4 +1,4 @@
-"""Train a sequence regression model to predict political saliency."""
+"""Train a binary sequence classification model to predict political saliency."""
 
 import argparse
 import os
@@ -21,11 +21,11 @@ from src.wrangle import build_assembled_text, load_excluded_ids, split_single_df
 os.environ["TOKENIZERS_PARALLELISM"] = "false"
 
 
-def _to_dataset(df: pl.DataFrame, tokenizer, max_length: int) -> Dataset:
+def _to_dataset(df: pl.DataFrame, tokenizer, max_length: int, threshold: float) -> Dataset:
     df = df.drop_nulls(subset=["assembled_text", "political_saliency"])
     ds = Dataset.from_dict({
         "text": df["assembled_text"].to_list(),
-        "label": df["political_saliency"].cast(pl.Float32).to_list(),
+        "label": (df["political_saliency"] >= threshold).cast(pl.Int64).to_list(),
     })
     return ds.map(
         lambda b: tokenizer(b["text"], truncation=True, max_length=max_length),
@@ -44,11 +44,13 @@ def train():
 
     model_name = cfg["model_name"]
     max_length = int(cfg.get("max_seq_length", 512))
+    threshold = float(cfg.get("threshold", 0.1))
     tokenizer = AutoTokenizer.from_pretrained(model_name)
     model = AutoModelForSequenceClassification.from_pretrained(
         model_name,
-        num_labels=1,
-        problem_type="regression",
+        num_labels=2,
+        id2label={0: "non_political", 1: "political"},
+        label2id={"non_political": 0, "political": 1},
     )
 
     split_dir = Path(cfg["split_dir"]) if cfg.get("split_dir") else OUT_DIR
@@ -60,8 +62,8 @@ def train():
     train_ids, test_ids = split_video_ids(context, exclude_ids)
     train_df, test_df = split_single_df(context, train_ids, test_ids, id_col="id")
 
-    train_ds = _to_dataset(train_df, tokenizer, max_length)
-    eval_ds = _to_dataset(test_df, tokenizer, max_length)
+    train_ds = _to_dataset(train_df, tokenizer, max_length, threshold)
+    eval_ds = _to_dataset(test_df, tokenizer, max_length, threshold)
 
     training_args = cfg.get("training_args", {})
     out_dir = training_args.get("output_dir", "models/mpnet-salience")
