@@ -19,7 +19,10 @@ HUMAN_METADATA ?= data/human_labels/vid_metadata.parquet
 LOCAL ?= true
 OVERWRITE ?= false
 NUM_WORKERS ?=
-.PHONY: help uv-check install venv teacher-context teacher-pairs eval-teacher benchmark wrangle train serve-qwen8b serve-jev27b serve-qwen-flash clean all
+STUDENT_MODEL ?= bge-m3-bradley-terry-no-align
+SPLIT_DIR ?=
+BATCH_SIZE ?= 64
+.PHONY: help uv-check install venv teacher-context teacher-pairs eval-teacher eval-student benchmark wrangle train serve-qwen8b serve-jev27b serve-qwen-flash clean all
 
 # ------------------------------------------------------------------------------
 # Help / Documentation
@@ -41,17 +44,15 @@ help:
 	@echo "                          Options: CONTEXT_MODEL=... DECISION_MODEL=... TEST_ID=... HUMAN_METADATA=... LOCAL=true/false NUM_WORKERS=..."
 	@echo ""
 	@echo " Benchmarking & Visualization:"
-	@echo "   make benchmark         Evaluate teacher models against human labels and update plots"
+	@echo "   make benchmark         Evaluate teacher & student models and update plots"
 	@echo ""
-	@echo " Student Model Training:"
+	@echo " Student Model Training & Evaluation:"
 	@echo "   make wrangle           Wrangle and split dataset pairs for sentence-transformer"
 	@echo "   make train             Train political embedding model using CONFIG (default: $(CONFIG))"
 	@echo "                          Options: CONFIG=configs/bge_m3.yaml"
+	@echo "   make eval-student      Run student inference on human validation, eval, and train splits"
+	@echo "                          Options: STUDENT_MODEL=... TEST_ID=... SPLIT_DIR=... BATCH_SIZE=..."
 	@echo ""
-	@echo " Local Inference Servers (vLLM):"
-	@echo "   make serve-qwen8b      Start local Qwen3-8B server (port 8000)"
-	@echo "   make serve-jev27b      Start local JEV-27B server (port 8001)"
-	@echo "   make serve-qwen-flash  Start local Qwen-Flash-Next server"
 
 # ------------------------------------------------------------------------------
 # Environment Setup
@@ -99,6 +100,13 @@ eval-teacher:
 		$(if $(filter true,$(LOCAL)),--local,--no-local) \
 		$(if $(strip $(NUM_WORKERS)),--num_workers $(NUM_WORKERS))
 
+eval-student:
+	$(PYTHON) -m src.eval.student \
+		--model $(STUDENT_MODEL) \
+		--test_id $(TEST_ID) \
+		--batch_size $(BATCH_SIZE) \
+		$(if $(strip $(SPLIT_DIR)),--split_dir $(SPLIT_DIR))
+
 # ------------------------------------------------------------------------------
 # Evaluation Benchmark & Leaderboard
 # ------------------------------------------------------------------------------
@@ -115,19 +123,3 @@ train:
 	$(PYTHON) -m src.model --path $(CONFIG)
 
 all: wrangle train
-
-# ------------------------------------------------------------------------------
-# Local vLLM Inference Servers
-# ------------------------------------------------------------------------------
-serve-qwen8b:
-	chmod +x ./serve_qwen8b_spark.sh
-	./serve_qwen8b_spark.sh
-
-serve-jev27b:
-	chmod +x ./serve_jev27b_spark.sh
-	./serve_jev27b_spark.sh
-
-serve-qwen-flash:
-	chmod +x ./serve_qwen-flash-next_spark.sh
-	./serve_qwen-flash-next_spark.sh
-
