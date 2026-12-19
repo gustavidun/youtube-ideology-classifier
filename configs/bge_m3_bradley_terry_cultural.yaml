@@ -12,8 +12,9 @@ training_args:
   num_train_epochs: 1
   learning_rate: 5.0e-5
   warmup_steps: 0.05
-  per_device_train_batch_size: 128
-  per_device_eval_batch_size: 256
+  per_device_train_batch_size: 64
+  gradient_accumulation_steps: 2
+  per_device_eval_batch_size: 128
   multi_dataset_batch_sampler: "round_robin"
   optim: "adamw_torch_fused"
   torch_compile: true

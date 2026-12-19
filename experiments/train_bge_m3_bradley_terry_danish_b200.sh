@@ -1,8 +1,21 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-cd /work
-source youtube-ideology-classifier/ucloud_init.sh
+SKIP_INIT=false
+FORCE_WRANGLE=false
+
+for arg in "$@"; do
+  case "$arg" in
+    --no-init) SKIP_INIT=true ;;
+    --wrangle) FORCE_WRANGLE=true ;;
+    *) echo "Unknown flag: $arg" >&2; exit 1 ;;
+  esac
+done
+
+if [ "$SKIP_INIT" = false ]; then
+  cd /work
+  source youtube-ideology-classifier/ucloud_init.sh
+fi
 
 CONFIGS=(
   "configs/bge_m3_bradley_terry.yaml"
@@ -10,14 +23,6 @@ CONFIGS=(
   "configs/bge_m3_bradley_terry_cultural.yaml"
 )
 SPLIT_DIR="${SPLIT_DIR:-data/out/splits/danish_updated}"
-FORCE_WRANGLE=false
-
-for arg in "$@"; do
-  case "$arg" in
-    --wrangle) FORCE_WRANGLE=true ;;
-    *) echo "Unknown flag: $arg" >&2; exit 1 ;;
-  esac
-done
 
 export CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES:-0}"
 export TOKENIZERS_PARALLELISM=false
