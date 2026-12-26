@@ -41,21 +41,30 @@ Define training arguments for student model in `configs` folder.
 ## Usage
 
 ### Experiments
-Bash scripts for automated reproduction of teacher evaluation, teacher labelling, and student training/evaluation experiments on the Danish dataset (`danish_updated`) are located in the `experiments` folder.
+Bash scripts for reproducing the Danish (`danish_updated`) experiments are located in the `experiments` folder.
 *Note:* Scripts are configured for B200 GPU clusters and may require modification on other hardware.
 
-| Stage | Script | Description | Flags |
-|---|---|---|---|
-| Teacher Eval | `experiments/teacher_eval_qwen_danish_b200.sh` | **Qwen3.8-Flash-Next** (TP=2; default NVFP4, no reasoning) | `--fp8`, `--reasoning-low`, `--reasoning-high` |
-| Teacher Eval | `experiments/teacher_eval_glm53_danish.sh` | **GLM-5.3-Flash** (default `TP_SIZE=4`, NVFP4, `reasoning_effort=low`) | `--fp8` |
-| Teacher Eval | `experiments/teacher_eval_mistral_small4_danish_b200.sh` | **Mistral-Small-4-119B-2603** (default `TP_SIZE=2`, NVFP4, no reasoning) | `--fp8`, `--reasoning` |
-| Teacher Eval | `experiments/teacher_eval_mistral_large3_danish_b200.sh` | **Mistral-Large-3-675B-Instruct-2512** (FP8 / NVFP4) | `--fp8` |
-| Teacher Eval | `experiments/teacher_eval_deepseek_v41_danish_b200.sh` | **DeepSeek-V4.1-Flash-1017** (default `TP_SIZE=4`, NVFP4, no reasoning) | `--fp8`, `--reasoning` |
-| Teacher Eval | `experiments/teacher_eval_munin2_danish_b200.sh` | **Munin-2.0** (FP8 per-block, default `TP_SIZE=2`, no reasoning) | `--reasoning` |
-| Teacher Labelling | `experiments/teacher_label_glm53_danish_b200.sh` | Generate GLM-5.3-Flash context and pairwise/absolute supervision on full Danish corpus | — |
-| Student Training | `experiments/train_bge_m3_bradley_terry_danish_b200.sh` | Train **BGE-M3** Bradley–Terry student models (`bt`, `no_align`, `cultural`) on 1× B200 | `--no-init`, `--wrangle` |
-| Student Training | `experiments/train_mpe_net_salience_danish_b200.sh` | Train binary saliency classifier (`paraphrase-multilingual-mpnet-base-v2`, threshold `0.1`) on 1× B200 | `--no-init` |
-| Student Eval | `experiments/student_eval_bradley_terry_danish_b200.sh` | Run student inference across human, test, and train splits (`make eval-student`) and regenerate plots (`make benchmark`) | `--no-init` |
+#### Teacher Evaluation
+| Script | Model | Flags |
+|---|---|---|
+| `experiments/teacher_eval_qwen_danish_b200.sh` | Qwen3.8-Flash-Next | `--fp8`, `--reasoning-low`, `--reasoning-high` |
+| `experiments/teacher_eval_glm53_danish.sh` | GLM-5.3-Flash | `--fp8` |
+| `experiments/teacher_eval_mistral_small4_danish_b200.sh` | Mistral-Small-4-119B | `--fp8`, `--reasoning` |
+| `experiments/teacher_eval_mistral_large3_danish_b200.sh` | Mistral-Large-3-675B | `--fp8` |
+| `experiments/teacher_eval_deepseek_v41_danish_b200.sh` | DeepSeek-V4.1-Flash | `--fp8`, `--reasoning` |
+| `experiments/teacher_eval_munin2_danish_b200.sh` | Munin-2.0 | `--reasoning` |
+
+#### Teacher Labelling
+| Script | Description | Flags |
+|---|---|---|
+| `experiments/teacher_label_glm53_danish_b200.sh` | Label the full Danish corpus using GLM-5.3-Flash | — |
+
+#### Student Training & Evaluation
+| Script | Description | Flags |
+|---|---|---|
+| `experiments/train_bge_m3_bradley_terry_danish_b200.sh` | Train BGE-M3 ideology models | `--no-init`, `--wrangle` |
+| `experiments/train_mpe_net_salience_danish_b200.sh` | Train political saliency classifier | `--no-init` |
+| `experiments/student_eval_bradley_terry_danish_b200.sh` | Evaluate trained ideology models and update plots | `--no-init` |
 
 ### Generate Benchmarks
 
