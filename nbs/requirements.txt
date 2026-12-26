@@ -9,4 +9,6 @@ lingua-language-detector
 prince
 networkx
 youtube-comment-downloader
+turftopic
+stopwordsiso
 

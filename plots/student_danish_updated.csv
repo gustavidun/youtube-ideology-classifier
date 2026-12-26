@@ -1,0 +1,22 @@
+Model,Dimension,Split,Accuracy (%),CI Low (%),CI High (%),Pairs
+bge-m3-bradley-terry,Overall,Human,78.23,74.91,81.55,542
+bge-m3-bradley-terry,Economic,Human,76.01,72.14,79.34,542
+bge-m3-bradley-terry,GAL-TAN,Human,77.68,74.17,81.19,542
+bge-m3-bradley-terry,Overall,Teacher Eval,85.65,84.18,87.08,2244
+bge-m3-bradley-terry,Economic,Teacher Eval,83.51,81.91,84.94,2244
+bge-m3-bradley-terry,GAL-TAN,Teacher Eval,79.86,78.07,81.6,2244
+bge-m3-bradley-terry,Overall,Teacher Train,86.35,86.19,86.51,177264
+bge-m3-bradley-terry,Economic,Teacher Train,82.26,82.08,82.43,177264
+bge-m3-bradley-terry,GAL-TAN,Teacher Train,81.12,80.94,81.3,177264
+bge-m3-bradley-terry-cultural,GAL-TAN,Human,79.34,75.83,82.47,542
+bge-m3-bradley-terry-cultural,GAL-TAN,Teacher Eval,81.37,79.77,82.98,2244
+bge-m3-bradley-terry-cultural,GAL-TAN,Teacher Train,83.02,82.85,83.19,177264
+bge-m3-bradley-terry-no-align,Overall,Human,77.31,73.99,81.0,542
+bge-m3-bradley-terry-no-align,Economic,Human,74.35,70.85,77.86,542
+bge-m3-bradley-terry-no-align,GAL-TAN,Human,79.34,76.2,82.47,542
+bge-m3-bradley-terry-no-align,Overall,Teacher Eval,86.19,84.67,87.61,2244
+bge-m3-bradley-terry-no-align,Economic,Teacher Eval,83.91,82.35,85.43,2244
+bge-m3-bradley-terry-no-align,GAL-TAN,Teacher Eval,80.97,79.37,82.58,2244
+bge-m3-bradley-terry-no-align,Overall,Teacher Train,88.18,88.02,88.33,177264
+bge-m3-bradley-terry-no-align,Economic,Teacher Train,84.36,84.18,84.52,177264
+bge-m3-bradley-terry-no-align,GAL-TAN,Teacher Train,83.01,82.84,83.19,177264

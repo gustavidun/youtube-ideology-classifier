@@ -41,14 +41,24 @@ Define training arguments for student model in `configs` folder.
 ## Usage
 
 ### Experiments
-Bash scripts for automated reproduction of teacher evaluation experiments on the Danish test set (`danish_updated`) are located in the `experiments` folder.
+Bash scripts for automated reproduction of teacher evaluation, teacher labelling, and student training/evaluation experiments on the Danish dataset (`danish_updated`) are located in the `experiments` folder.
 *Note:* Scripts are configured for B200 GPU clusters and may require modification on other hardware.
 
+**Teacher Evaluation**
 - `experiments/teacher_eval_qwen_danish_b200.sh`: **Qwen3.8-Flash-Next** (TP=2). Default is NVFP4 without reasoning. Flags: `--fp8` (FP8 weights), `--reasoning-low`, `--reasoning-high`.
 - `experiments/teacher_eval_glm53_danish.sh`: **GLM-5.3-Flash** (default `TP_SIZE=4`). Default is NVFP4; reasoning is always enabled (`reasoning_effort=low`). Flags: `--fp8`.
 - `experiments/teacher_eval_mistral_small4_danish_b200.sh`: **Mistral-Small-4-119B-2603** (default `TP_SIZE=2`). Default is NVFP4 without reasoning. Flags: `--fp8`, `--reasoning`.
+- `experiments/teacher_eval_mistral_large3_danish_b200.sh`: **Mistral-Large-3-675B-Instruct-2512** (FP8 / NVFP4).
 - `experiments/teacher_eval_deepseek_v41_danish_b200.sh`: **DeepSeek-V4.1-Flash-1017** (default `TP_SIZE=4`). Default is NVFP4 without reasoning. Flags: `--fp8`, `--reasoning`.
 - `experiments/teacher_eval_munin2_danish_b200.sh`: **Munin-2.0** (`danish-foundation-models/munin-2.0`, FP8 per-block, default `TP_SIZE=2`). Default is without reasoning. Flags: `--reasoning`.
+
+**Teacher Labelling**
+- `experiments/teacher_label_glm53_danish_b200.sh`: Generate GLM-5.3-Flash context and pairwise/absolute teacher supervision on the full Danish corpus.
+
+**Student Training & Evaluation**
+- `experiments/train_bge_m3_bradley_terry_danish_b200.sh`: Train **BGE-M3** Bradley-Terry student models (`bge_m3_bradley_terry.yaml`, `bge_m3_bradley_terry_no_align.yaml`, `bge_m3_bradley_terry_cultural.yaml`) on 1× B200. Runs `ucloud_init.sh` by default; flags: `--no-init`, `--wrangle`.
+- `experiments/train_mpe_net_salience_danish_b200.sh`: Train binary political saliency classifier (`configs/mpnet_salience.yaml`, `paraphrase-multilingual-mpnet-base-v2`, threshold `0.1`) on 1× B200. Flags: `--no-init`.
+- `experiments/student_eval_bradley_terry_danish_b200.sh`: Run student inference across human validation, teacher eval, and teacher train splits (`make eval-student`) for all trained Bradley-Terry models and regenerate benchmark plots (`make benchmark`). Flags: `--no-init`.
 
 ### Generate Benchmarks
 
